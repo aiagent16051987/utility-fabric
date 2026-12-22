@@ -49,3 +49,14 @@ See [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before pro
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Engineering capabilities (v0.2 foundation)
+
+- **Module discovery:** deterministic local search across module ID, name and description, with host-target and status filters.
+- **Compatibility engine:** evaluates declared host target, API version, permission allowlist and network policy. A positive result is metadata compatibility only, not a security certification.
+- **Permission manager:** deny-by-default grant, deny and revoke decisions. The reference manager is in-memory; host apps must own consent UX and secure persistence.
+- **Developer SDK example:** see [developer integration](docs/developer-integration.md) and [example host integration](examples/host-integration/main.ts).
+- **Browser regression tests:** Playwright checks dashboard rendering, discovery, compatibility display, permission grant/revoke, form validation and evidence hashing. See [browser testing](docs/browser-testing.md).
+
+The registry does not load remote code. Host applications must explicitly bundle reviewed module implementations. Bundled JavaScript runs with host-origin privileges; the SDK is not a sandbox for hostile code.
