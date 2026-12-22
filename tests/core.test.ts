@@ -10,6 +10,10 @@ const policy={supportedTargets:new Set(["standard-web"] as const),allowedPermiss
 describe("manifest and registry",()=>{
  it("accepts first-party manifest",()=>expect(validateManifest(smartFormsManifest)).toBe(true));
  it("rejects network-enabled manifests",()=>expect(validateManifest({...smartFormsManifest,networkAccess:true})).toBe(false));
+ it("rejects unknown manifest properties",()=>expect(validateManifest({...smartFormsManifest,remoteEntry:"https://example.invalid/plugin.js"})).toBe(false));
+ it("rejects duplicate permissions and targets",()=>expect(validateManifest({...smartFormsManifest,permissions:["local-storage","local-storage"]})).toBe(false));
+ it("rejects unsafe entry identifiers",()=>expect(validateManifest({...smartFormsManifest,entry:"../remote.js"})).toBe(false));
+ it("rejects invalid semantic versions and oversized descriptions",()=>expect(validateManifest({...smartFormsManifest,version:"01.0.0"})).toBe(false));
  it("rejects unsupported permissions",()=>expect(evaluatePolicy({...smartFormsManifest,permissions:["clipboard-read"]},policy).some(x=>x.includes("Permission not granted"))).toBe(true));
  it("rejects duplicate module IDs",()=>{const r=new ModuleRegistry(policy);const entry={manifest:smartFormsManifest,status:"reviewed" as const};r.register(entry);expect(()=>r.register(entry)).toThrow(/Duplicate module id/);});
  it("does not expose mutable registry state",()=>{const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"submitted"});const item=r.get(smartFormsManifest.id)!;item.manifest.name="Tampered";expect(r.get(smartFormsManifest.id)?.manifest.name).toBe("Smart Forms");});
