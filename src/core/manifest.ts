@@ -1,5 +1,5 @@
 import type {ModuleManifest,Permission} from "./types";
-const allowedPermissions=new Set<Permission>(["local-storage","clipboard-read","clipboard-write"]);
+const allowedPermissions:ReadonlySet<string>=new Set(["local-storage","clipboard-read","clipboard-write"]);
 const allowedTargets=new Set(["standard-web","pi-browser","solohost"]);
 export function validateManifest(value:unknown):value is ModuleManifest {
  if(!value||typeof value!=="object")return false; const m=value as Record<string,unknown>;
