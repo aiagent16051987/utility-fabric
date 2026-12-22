@@ -16,9 +16,7 @@ jobs:
         with:
           node-version: 24.15.0
       - name: Install dependencies
-        run: npm install
-      - name: Export generated lockfile
-        run: base64 -w0 package-lock.json
+        run: npm ci
       - name: Dependency audit
         run: npm audit --audit-level=high
       - name: Unit tests
