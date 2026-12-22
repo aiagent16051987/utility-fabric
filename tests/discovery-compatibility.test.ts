@@ -42,3 +42,42 @@ describe("permission manager",()=>{
   expect(()=>manager.request("clipboard-read",true)).toThrow(/Unsupported permission/);
  });
 });
+
+describe("permission audit trail",()=>{
+ it("retains every grant, denial and revocation in sequence",()=>{
+  const manager=new PermissionManager(new Set(["local-storage"]));
+  manager.request("local-storage",true);
+  manager.request("local-storage",false);
+  manager.request("local-storage",true);
+  manager.revoke("local-storage");
+  expect(manager.auditLog().map(x=>x.reason)).toEqual(["user-granted","user-denied","user-granted","revoked"]);
+  expect(manager.auditLog().map(x=>x.sequence)).toEqual([1,2,3,4]);
+  expect(manager.snapshot()).toHaveLength(1);
+  expect(manager.snapshot()[0]?.reason).toBe("revoked");
+  expect(manager.isGranted("local-storage")).toBe(false);
+ });
+ it("rejects revocation of permissions outside the host allowlist",()=>{
+  const manager=new PermissionManager(new Set(["local-storage"]));
+  expect(()=>manager.revoke("clipboard-write")).toThrow(/Unsupported permission/);
+ });
+ it("returns defensive copies of audit records",()=>{
+  const manager=new PermissionManager(new Set(["local-storage"]));
+  manager.request("local-storage",true);
+  const log=manager.auditLog();log[0]!.reason="revoked";
+  expect(manager.auditLog()[0]?.reason).toBe("user-granted");
+ });
+});
+describe("registry record integrity",()=>{
+ it("rejects malformed artifact digests",()=>{
+  const registry=new ModuleRegistry({supportedTargets:new Set(["standard-web"]),allowedPermissions:new Set(["local-storage"])});
+  expect(()=>registry.register({manifest:smartFormsManifest,status:"submitted",artifactSha256:"not-a-sha256"})).toThrow(/artifact SHA-256/);
+ });
+ it("sorts equal-name entries by stable module ID",()=>{
+  const registry=new ModuleRegistry({supportedTargets:new Set(["standard-web"]),allowedPermissions:new Set(["local-storage"])});
+  const a={...smartFormsManifest,id:"vendor.alpha"};
+  const b={...smartFormsManifest,id:"vendor.beta"};
+  registry.register({manifest:b,status:"submitted"});
+  registry.register({manifest:a,status:"submitted"});
+  expect(registry.list().map(x=>x.manifest.id)).toEqual(["vendor.alpha","vendor.beta"]);
+ });
+});
