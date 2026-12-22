@@ -1,0 +1,21 @@
+# Discovery, compatibility and permissions
+
+## Discovery
+
+`discoverModules` performs deterministic local search over registered metadata by module ID, name, and description. It supports optional host-target and release-status filters. Search does not fetch external code or treat a registry entry as executable.
+
+## Compatibility
+
+`checkCompatibility` evaluates four declared constraints: host target, module API version, host permission allowlist, and network policy. The result is advisory metadata validation, not runtime certification.
+
+## Permission lifecycle
+
+`PermissionManager` is deny-by-default and records explicit grant, deny, and revoke decisions in memory. A host application must connect a real consent UI to these decisions and persist them securely if persistence is required. Do not infer consent from a module being installed or listed.
+
+## Trust status
+
+- `submitted`: metadata accepted for evaluation.
+- `automated-checks-passed`: configured automated checks passed.
+- `reviewed`: human review recorded by the registry publisher.
+
+None of these states alone means a module is safe or independently certified.
