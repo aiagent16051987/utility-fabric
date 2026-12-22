@@ -22,4 +22,9 @@ jobs:
       - name: Unit tests
         run: npm test
       - name: Typecheck and production build
-        run: npm run build
+        run: npm run build      - name: Install ephemeral browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser regression tests
+        run: npm run test:e2e
