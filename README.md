@@ -22,6 +22,10 @@ Utility Fabric is designed around four layers:
 - Typed interfaces, versioned manifests, and compatibility checks.
 - Automated checks are not a security certification. Modules should be labelled as submitted, automated checks passed, or reviewed according to the evidence actually available.
 
+## AI status
+
+There is no AI model, LLM, agent, neural network, or on-device inference runtime in v0.1.0. Current discovery, compatibility, evidence and release workflows are deterministic engineering software, not AI. An actual AI capability must be delivered as a separately testable local-inference subsystem with a named model, licence and provenance, hardware/resource requirements, prompt/data boundaries, evaluation set, and an explicit no-network mode. No paid API or hidden remote inference is used or implied.
+
 ## Current scope and limitations
 
 This repository is an early web-based foundation. It does not currently claim Pi SDK authentication, Pi payments, Pi Mainnet listing, production security certification, or execution of third-party modules. Pi-specific integration must use the official SDK and server-side verification where required.
