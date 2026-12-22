@@ -12,6 +12,10 @@
 
 `PermissionManager` is deny-by-default and records explicit grant, deny, and revoke decisions in memory. A host application must connect a real consent UI to these decisions and persist them securely if persistence is required. Do not infer consent from a module being installed or listed.
 
+## Manifest validation
+
+Manifests use a strict allowlisted schema. Unknown properties, unsupported API versions, network access in API v1, duplicate targets or permissions, malformed semantic versions, and unsafe entry identifiers are rejected before registration.
+
 ## Trust status
 
 - `submitted`: metadata accepted for evaluation.
