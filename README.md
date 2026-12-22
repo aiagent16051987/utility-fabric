@@ -51,7 +51,7 @@ See [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before pro
 MIT. See [LICENSE](LICENSE).
 
 
-## Engineering capabilities (v0.2 foundation)
+## Engineering progress (pre-launch; public version remains v0.1.0)
 
 - **Module discovery:** deterministic local search across module ID, name and description, with host-target and status filters.
 - **Compatibility engine:** evaluates declared host target, API version, permission allowlist and network policy. A positive result is metadata compatibility only, not a security certification.
