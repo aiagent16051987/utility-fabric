@@ -13,9 +13,9 @@ describe("manifest and registry",()=>{
  it("does not expose mutable registry state",()=>{const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"submitted"});const item=r.get(smartFormsManifest.id)!;item.manifest.name="Tampered";expect(r.get(smartFormsManifest.id)?.manifest.name).toBe("Smart Forms");});
 });
 describe("Smart Forms",()=>{
- it("reports missing required values",()=>{const r=smartForms.execute({fields:[{name:"email",label:"Email",required:true,type:"email"}],values:{email:""}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);expect(r.errors.email).toBe("This field is required.");});
- it("hides conditional fields when condition is false",()=>{const r=smartForms.execute({fields:[{name:"updates",label:"Updates"},{name:"email",label:"Email",visibleWhen:{field:"updates",equals:true}}],values:{updates:false}},{grantedPermissions:new Set()});expect(r.visibleFields).toEqual(["updates"]);});
- it("rejects malformed email",()=>{const r=smartForms.execute({fields:[{name:"email",label:"Email",type:"email"}],values:{email:"bad"}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);});
- it("rejects non-finite numbers",()=>{const r=smartForms.execute({fields:[{name:"count",label:"Count",type:"number"}],values:{count:Infinity}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);});
+ it("reports missing required values",async()=>{const r=await smartForms.execute({fields:[{name:"email",label:"Email",required:true,type:"email"}],values:{email:""}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);expect(r.errors.email).toBe("This field is required.");});
+ it("hides conditional fields when condition is false",async()=>{const r=await smartForms.execute({fields:[{name:"updates",label:"Updates"},{name:"email",label:"Email",visibleWhen:{field:"updates",equals:true}}],values:{updates:false}},{grantedPermissions:new Set()});expect(r.visibleFields).toEqual(["updates"]);});
+ it("rejects malformed email",async()=>{const r=await smartForms.execute({fields:[{name:"email",label:"Email",type:"email"}],values:{email:"bad"}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);});
+ it("rejects non-finite numbers",async()=>{const r=await smartForms.execute({fields:[{name:"count",label:"Count",type:"number"}],values:{count:Infinity}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);});
 });
-describe("Localization",()=>{it("marks Urdu as right-to-left",()=>expect(localization.execute({locale:"ur"},{grantedPermissions:new Set()}).direction).toBe("rtl"));});
+describe("Localization",()=>{it("marks Urdu as right-to-left",async()=>expect((await localization.execute({locale:"ur"},{grantedPermissions:new Set()})).direction).toBe("rtl"));});
