@@ -30,3 +30,7 @@
 
 ## Non-goals for v0.1
 No wallet custody, payment processing, arbitrary third-party code execution, privileged Pi operations, or automatic installation into unrelated apps.
+
+## AI capability status
+
+The current v0.1.0 application has no AI model or inference runtime. Its current engines are deterministic. A future local AI subsystem must be optional, model-versioned, provenance-checked, resource-bounded, evaluated against a task-specific test set, and default to no network access. The host must never describe deterministic rule checks as AI-generated reasoning.
