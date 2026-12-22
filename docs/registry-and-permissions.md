@@ -10,7 +10,7 @@
 
 ## Permission lifecycle
 
-`PermissionManager` is deny-by-default and records explicit grant, deny, and revoke decisions in memory. A host application must connect a real consent UI to these decisions and persist them securely if persistence is required. Do not infer consent from a module being installed or listed.
+`PermissionManager` is deny-by-default and records every explicit grant, deny, and revoke decision in an append-only in-memory audit log with a monotonic sequence number. `snapshot()` returns the current decision per permission; `auditLog()` returns the full decision history as defensive copies. A host application must connect a real consent UI to these decisions and persist/export the audit log securely if persistence is required. The in-memory log is lost when the page or process ends; it is not tamper-proof or a durable compliance record. Do not infer consent from a module being installed or listed.
 
 ## Manifest validation
 
