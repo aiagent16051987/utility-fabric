@@ -29,7 +29,7 @@ This repository is an early web-based foundation. It does not currently claim Pi
 ## Development
 
 ```bash
-npm install
+npm ci
 npm test
 npm run build
 npm run dev
