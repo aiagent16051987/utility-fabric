@@ -9,6 +9,19 @@ function sameManifest(a:FabricModule["manifest"],b:FabricModule["manifest"]):boo
  const normalize=(m:FabricModule["manifest"])=>JSON.stringify({id:m.id,name:m.name,version:m.version,apiVersion:m.apiVersion,description:m.description,targets:[...m.targets].sort(),permissions:[...m.permissions].sort(),networkAccess:m.networkAccess,entry:m.entry});
  return normalize(a)===normalize(b);
 }
+function immutablePermissions(values:ReadonlySet<Permission>):ReadonlySet<Permission> {
+ const snapshot=new Set(values);
+ return Object.freeze({
+  get size(){return snapshot.size;},
+  has:(value:Permission)=>snapshot.has(value),
+  entries:()=>snapshot.entries(),
+  keys:()=>snapshot.keys(),
+  values:()=>snapshot.values(),
+  forEach:(callback:(value:Permission,value2:Permission,set:ReadonlySet<Permission>)=>void,thisArg?:unknown)=>snapshot.forEach(value=>callback.call(thisArg,value,value,view)),
+  [Symbol.iterator]:()=>snapshot[Symbol.iterator]()
+ }) as ReadonlySet<Permission>;
+}
+let view:ReadonlySet<Permission>;
 export class HostRuntime {
  private readonly bundled=new Map<string,FabricModule<unknown,unknown>>();
  constructor(private readonly registry:ModuleRegistry,private readonly grants:HostGrants){}
@@ -23,7 +36,7 @@ export class HostRuntime {
   const module=this.bundled.get(id);if(!module)throw new Error("Module is not explicitly bundled by this host.");
   const missing=module.manifest.permissions.filter(p=>!this.grants.permissions.has(p));
   if(missing.length)throw new Error(`Host permission denied: ${missing.join(", ")}`);
-  const context:ModuleContext={grantedPermissions:this.grants.permissions,storage:this.grants.storage};
+  view=immutablePermissions(this.grants.permissions);\n  const context:ModuleContext={grantedPermissions:view,storage:this.grants.storage};
   return await module.execute(input,context) as TOutput;
  }
 }
