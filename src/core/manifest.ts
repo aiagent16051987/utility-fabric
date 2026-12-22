@@ -9,7 +9,7 @@ export function validateManifest(value:unknown):value is ModuleManifest {
  if(keys.length!==manifestKeys.size||keys.some(key=>!manifestKeys.has(key)))return false;
  if(typeof m.id!=="string"||m.id.length>128||!/^[a-z0-9]+([.-][a-z0-9]+)+$/.test(m.id))return false;
  if(typeof m.name!=="string"||m.name.trim().length<2||m.name.length>80)return false;
- if(typeof m.version!=="string"||!/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/.test(m.version))return false;
+ if(typeof m.version!=="string"||!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(m.version))return false;
  if(m.apiVersion!==1||typeof m.description!=="string"||m.description.trim().length<10||m.description.length>500)return false;
  if(typeof m.entry!=="string"||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(m.entry))return false;
  if(m.networkAccess!==false)return false;
