@@ -1,0 +1,5 @@
+export type Permission = "local-storage" | "clipboard-read" | "clipboard-write";
+export interface ModuleManifest { id:string; name:string; version:string; apiVersion:number; description:string; targets:Array<"standard-web"|"pi-browser"|"solohost">; permissions:Permission[]; networkAccess:boolean; entry:string; }
+export interface ModuleContext { grantedPermissions:ReadonlySet<Permission>; storage?:{get(key:string):string|null;set(key:string,value:string):void;remove(key:string):void}; }
+export interface FabricModule<TInput=unknown,TOutput=unknown>{manifest:ModuleManifest;execute(input:TInput,context:ModuleContext):Promise<TOutput>|TOutput;}
+export interface ModuleRegistration {manifest:ModuleManifest;status:"submitted"|"automated-checks-passed"|"reviewed";sourceUrl?:string;artifactSha256?:string;}
