@@ -4,7 +4,8 @@ import {evaluatePolicy} from "../src/core/policy";
 import {ModuleRegistry} from "../src/core/registry";
 import {HostRuntime} from "../src/sdk/host";
 import {smartForms,smartFormsManifest} from "../src/modules/smart-forms";
-import {localization} from "../src/modules/localization";\nimport {evidencePackager} from "../src/modules/evidence-packager";
+import {localization} from "../src/modules/localization";
+import {evidencePackager} from "../src/modules/evidence-packager";
 const policy={supportedTargets:new Set(["standard-web"] as const),allowedPermissions:new Set(["local-storage"] as const)};
 describe("manifest and registry",()=>{
  it("accepts first-party manifest",()=>expect(validateManifest(smartFormsManifest)).toBe(true));
@@ -16,7 +17,8 @@ describe("manifest and registry",()=>{
 describe("host integration SDK",()=>{
  it("runs only explicitly bundled modules",async()=>{const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"automated-checks-passed"});const host=new HostRuntime(r,{permissions:new Set()});host.registerBundled(smartForms);await expect(host.execute(smartFormsManifest.id,{fields:[],values:{}})).resolves.toMatchObject({valid:true});});
  it("rejects modules not explicitly bundled",async()=>{const r=new ModuleRegistry(policy);const host=new HostRuntime(r,{permissions:new Set()});await expect(host.execute("missing",{})).rejects.toThrow(/not explicitly bundled/);});
- it("rejects a bundled module whose metadata is not registered",()=>{const r=new ModuleRegistry(policy);const host=new HostRuntime(r,{permissions:new Set()});expect(()=>host.registerBundled(smartForms)).toThrow(/must be registered/);});\n it("enforces declared host permissions",async()=>{const m={...smartForms,manifest:{...smartFormsManifest,permissions:["local-storage" as const]}};const r=new ModuleRegistry(policy);r.register({manifest:m.manifest,status:"automated-checks-passed"});const host=new HostRuntime(r,{permissions:new Set()});host.registerBundled(m);await expect(host.execute(m.manifest.id,{fields:[],values:{}})).rejects.toThrow(/Permission denied/);});
+ it("rejects a bundled module whose metadata is not registered",()=>{const r=new ModuleRegistry(policy);const host=new HostRuntime(r,{permissions:new Set()});expect(()=>host.registerBundled(smartForms)).toThrow(/must be registered/);});
+ it("enforces declared host permissions",async()=>{const m={...smartForms,manifest:{...smartFormsManifest,permissions:["local-storage" as const]}};const r=new ModuleRegistry(policy);r.register({manifest:m.manifest,status:"automated-checks-passed"});const host=new HostRuntime(r,{permissions:new Set()});host.registerBundled(m);await expect(host.execute(m.manifest.id,{fields:[],values:{}})).rejects.toThrow(/Permission denied/);});
 });
 describe("Smart Forms",()=>{
  it("reports missing required values",async()=>{const r=await smartForms.execute({fields:[{name:"email",label:"Email",required:true,type:"email"}],values:{email:""}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);expect(r.errors.email).toBe("This field is required.");});
@@ -24,4 +26,8 @@ describe("Smart Forms",()=>{
  it("rejects malformed email",async()=>{const r=await smartForms.execute({fields:[{name:"email",label:"Email",type:"email"}],values:{email:"bad"}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);});
  it("rejects non-finite numbers",async()=>{const r=await smartForms.execute({fields:[{name:"count",label:"Count",type:"number"}],values:{count:Infinity}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);});
 });
-describe("Evidence Packager",()=>{\n it("produces the standard SHA-256 digest for supplied bytes",async()=>{const result=await evidencePackager.execute({files:[{name:"abc.txt",content:"abc"}]},{grantedPermissions:new Set()});expect(result.items[0]?.sha256).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");});\n it("sorts evidence entries by filename",async()=>{const result=await evidencePackager.execute({files:[{name:"z.txt",content:"z"},{name:"a.txt",content:"a"}]},{grantedPermissions:new Set()});expect(result.items.map(x=>x.name)).toEqual(["a.txt","z.txt"]);});\n});\ndescribe("Localization",()=>{it("marks Urdu as right-to-left",async()=>expect((await localization.execute({locale:"ur"},{grantedPermissions:new Set()})).direction).toBe("rtl"));});
+describe("Evidence Packager",()=>{
+ it("produces the standard SHA-256 digest for supplied bytes",async()=>{const result=await evidencePackager.execute({files:[{name:"abc.txt",content:"abc"}]},{grantedPermissions:new Set()});expect(result.items[0]?.sha256).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");});
+ it("sorts evidence entries by filename",async()=>{const result=await evidencePackager.execute({files:[{name:"z.txt",content:"z"},{name:"a.txt",content:"a"}]},{grantedPermissions:new Set()});expect(result.items.map(x=>x.name)).toEqual(["a.txt","z.txt"]);});
+});
+describe("Localization",()=>{it("marks Urdu as right-to-left",async()=>expect((await localization.execute({locale:"ur"},{grantedPermissions:new Set()})).direction).toBe("rtl"));});
