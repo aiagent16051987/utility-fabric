@@ -1,0 +1,3 @@
+import type {ModuleManifest,Permission} from "./types";
+export interface HostPolicy {supportedTargets:ReadonlySet<ModuleManifest["targets"][number]>;allowedPermissions:ReadonlySet<Permission>;}
+export function evaluatePolicy(manifest:ModuleManifest,policy:HostPolicy):string[]{const errors:string[]=[];if(!manifest.targets.some(t=>policy.supportedTargets.has(t)))errors.push("No compatible host target.");for(const p of manifest.permissions)if(!policy.allowedPermissions.has(p))errors.push(`Permission not granted by host: ${p}`);if(manifest.networkAccess)errors.push("Network access is disabled in API v1.");return errors;}
