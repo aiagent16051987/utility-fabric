@@ -21,7 +21,7 @@
 | Remote code injection | No remote loader or eval path | Bundled module code still executes with host-origin privileges |
 | Registry tampering | Metadata copied on read/write | No signed registry or transparency log |
 | False evidence claims | Hash limitation displayed | Hashes do not prove truth, authorship, or time |
-| Dependency compromise | CI install and audit reporting | No committed lockfile or automated remediation yet |
+| Dependency compromise | CI install and audit reporting | Committed lockfile and CI audit are present; no automated remediation or independent supply-chain review |
 
 ## Release states
 - submitted: received, not validated.
