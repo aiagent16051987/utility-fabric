@@ -3,8 +3,8 @@ test("dashboard and module discovery render",async({page})=>{
  await page.goto("/");
  await expect(page).toHaveTitle(/Utility Fabric/);
  await expect(page.getByRole("heading",{name:"Find compatible utilities"})).toBeVisible();
- await expect(page.getByText("Smart Forms",{exact:true})).toBeVisible();
- await expect(page.getByText("Evidence Packager",{exact:true})).toBeVisible();
+ await expect(page.locator(".discovery-results").getByText("Smart Forms",{exact:true})).toBeVisible();
+ await expect(page.locator(".discovery-results").getByText("Evidence Packager",{exact:true})).toBeVisible();
 });
 test("search filters module catalogue",async({page})=>{
  await page.goto("/");
