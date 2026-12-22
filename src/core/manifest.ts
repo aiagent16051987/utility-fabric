@@ -1,4 +1,4 @@
-import type {ModuleManifest,Permission} from "./types";
+import type {ModuleManifest} from "./types";
 const allowedPermissions:ReadonlySet<string>=new Set(["local-storage","clipboard-read","clipboard-write"]);
 const allowedTargets=new Set(["standard-web","pi-browser","solohost"]);
 export function validateManifest(value:unknown):value is ModuleManifest {
