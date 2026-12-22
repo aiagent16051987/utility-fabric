@@ -5,13 +5,17 @@ export interface HostGrants {permissions:ReadonlySet<Permission>;storage?:Module
  * Executes only module objects explicitly imported and supplied by the host app.
  * Registry metadata is never treated as executable code and no remote source is fetched.
  */
+function sameManifest(a:FabricModule["manifest"],b:FabricModule["manifest"]):boolean {
+ const normalize=(m:FabricModule["manifest"])=>JSON.stringify({id:m.id,name:m.name,version:m.version,apiVersion:m.apiVersion,description:m.description,targets:[...m.targets].sort(),permissions:[...m.permissions].sort(),networkAccess:m.networkAccess,entry:m.entry});
+ return normalize(a)===normalize(b);
+}
 export class HostRuntime {
  private readonly bundled=new Map<string,FabricModule<unknown,unknown>>();
  constructor(private readonly registry:ModuleRegistry,private readonly grants:HostGrants){}
  registerBundled<TInput,TOutput>(module:FabricModule<TInput,TOutput>):void{
   const registered=this.registry.get(module.manifest.id);
   if(!registered)throw new Error("Module metadata must be registered before host integration.");
-  if(registered.manifest.version!==module.manifest.version||registered.manifest.apiVersion!==module.manifest.apiVersion)throw new Error("Bundled module does not match registered metadata.");
+  if(!sameManifest(registered.manifest,module.manifest))throw new Error("Bundled module manifest does not exactly match registered metadata.");
   if(this.bundled.has(module.manifest.id))throw new Error("Module is already registered with this host.");
   this.bundled.set(module.manifest.id,module as FabricModule<unknown,unknown>);
  }
