@@ -15,7 +15,7 @@ Utility Fabric is designed around four layers:
 - Evidence Packager: SHA-256 integrity manifests for supplied artifacts. A hash proves byte integrity only; it does not prove truth, authorship, or chain of custody.
 - Localization: English and Urdu strings with basic RTL support.
 
-## Security model
+## Host integration SDK\n\nThe typed host runtime executes only module objects that the host application explicitly imports and registers. Registry metadata is not executable code. A host must grant each declared permission; API v1 rejects network-enabled manifests. This is an integration boundary, not a sandbox for hostile JavaScript.\n\n## Security model
 
 - Deny-by-default permissions and explicit host-app consent.
 - No arbitrary remote JavaScript execution in host applications.
