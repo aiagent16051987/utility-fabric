@@ -2,6 +2,7 @@ import {describe,expect,it} from "vitest";
 import {validateManifest} from "../src/core/manifest";
 import {evaluatePolicy} from "../src/core/policy";
 import {ModuleRegistry} from "../src/core/registry";
+import {HostRuntime} from "../src/sdk/host";
 import {smartForms,smartFormsManifest} from "../src/modules/smart-forms";
 import {localization} from "../src/modules/localization";
 const policy={supportedTargets:new Set(["standard-web"] as const),allowedPermissions:new Set(["local-storage"] as const)};
@@ -11,6 +12,11 @@ describe("manifest and registry",()=>{
  it("rejects unsupported permissions",()=>expect(evaluatePolicy({...smartFormsManifest,permissions:["clipboard-read"]},policy).some(x=>x.includes("Permission not granted"))).toBe(true));
  it("rejects duplicate module IDs",()=>{const r=new ModuleRegistry(policy);const entry={manifest:smartFormsManifest,status:"reviewed" as const};r.register(entry);expect(()=>r.register(entry)).toThrow(/Duplicate module id/);});
  it("does not expose mutable registry state",()=>{const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"submitted"});const item=r.get(smartFormsManifest.id)!;item.manifest.name="Tampered";expect(r.get(smartFormsManifest.id)?.manifest.name).toBe("Smart Forms");});
+});
+describe("host integration SDK",()=>{
+ it("runs only explicitly bundled modules",async()=>{const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"automated-checks-passed"});const host=new HostRuntime(r,{permissions:new Set()});host.registerBundled(smartForms);await expect(host.execute(smartFormsManifest.id,{fields:[],values:{}})).resolves.toMatchObject({valid:true});});
+ it("rejects modules not explicitly bundled",async()=>{const r=new ModuleRegistry(policy);const host=new HostRuntime(r,{permissions:new Set()});await expect(host.execute("missing",{})).rejects.toThrow(/not explicitly bundled/);});
+ it("rejects a bundled module whose metadata is not registered",()=>{const r=new ModuleRegistry(policy);const host=new HostRuntime(r,{permissions:new Set()});expect(()=>host.registerBundled(smartForms)).toThrow(/must be registered/);});
 });
 describe("Smart Forms",()=>{
  it("reports missing required values",async()=>{const r=await smartForms.execute({fields:[{name:"email",label:"Email",required:true,type:"email"}],values:{email:""}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);expect(r.errors.email).toBe("This field is required.");});
