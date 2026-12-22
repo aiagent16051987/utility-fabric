@@ -8,7 +8,7 @@ export interface DiscoveryFilters {
 export function discoverModules(entries: readonly ModuleRegistration[], filters: DiscoveryFilters = {}): ModuleRegistration[] {
   const query = filters.query?.trim().toLocaleLowerCase() ?? "";
   return entries
-    .filter(({manifest, status}) => !filters.target || manifest.targets.includes(filters.target))
+    .filter(({manifest}) => !filters.target || manifest.targets.includes(filters.target))
     .filter(({status}) => !filters.status || status === filters.status)
     .filter(({manifest}) => !query || [manifest.id, manifest.name, manifest.description].some(value => value.toLocaleLowerCase().includes(query)))
     .map(entry => structuredClone(entry))
