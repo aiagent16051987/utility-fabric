@@ -26,6 +26,15 @@ Utility Fabric is designed around four layers:
 
 This repository is an early web-based foundation. It does not currently claim Pi SDK authentication, Pi payments, Pi Mainnet listing, production security certification, or execution of third-party modules. Pi-specific integration must use the official SDK and server-side verification where required.
 
+## GitHub Pages deployment
+
+The deployment workflow is intentionally manual. Before running it:
+1. Open **Settings → Pages**.
+2. Set **Build and deployment → Source** to **GitHub Actions**.
+3. Open **Actions → Deploy to GitHub Pages → Run workflow** on the `main` branch.
+
+The expected project URL is `https://aiagent16051987.github.io/utility-fabric/` after GitHub reports a successful deployment. A successful CI build alone does not mean the Pages site is deployed.
+
 ## Development
 
 ```bash
