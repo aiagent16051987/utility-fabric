@@ -6,6 +6,7 @@ import {HostRuntime} from "../src/sdk/host";
 import {smartForms,smartFormsManifest} from "../src/modules/smart-forms";
 import {localization} from "../src/modules/localization";
 import {evidencePackager} from "../src/modules/evidence-packager";
+import type {FabricModule} from "../src/core/types";
 const policy={supportedTargets:new Set(["standard-web"] as const),allowedPermissions:new Set(["local-storage"] as const)};
 describe("manifest and registry",()=>{
  it("accepts first-party manifest",()=>expect(validateManifest(smartFormsManifest)).toBe(true));
@@ -23,6 +24,7 @@ describe("host integration SDK",()=>{
  it("rejects modules not explicitly bundled",async()=>{const r=new ModuleRegistry(policy);const host=new HostRuntime(r,{permissions:new Set()});await expect(host.execute("missing",{})).rejects.toThrow(/not explicitly bundled/);});
  it("rejects a bundled module whose metadata is not registered",()=>{const r=new ModuleRegistry(policy);const host=new HostRuntime(r,{permissions:new Set()});expect(()=>host.registerBundled(smartForms)).toThrow(/must be registered/);});
  it("rejects bundled code whose permissions differ from registry metadata",()=>{const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"reviewed"});const host=new HostRuntime(r,{permissions:new Set(["local-storage"])});const altered={...smartForms,manifest:{...smartFormsManifest,permissions:["local-storage" as const]}};expect(()=>host.registerBundled(altered)).toThrow(/exactly match/);});
+ it("does not expose mutable permission-set methods to module code",async()=>{const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"reviewed"});const probe:FabricModule<unknown,{addType:string}>={manifest:smartFormsManifest,execute(_input,context){return{addType:typeof (context.grantedPermissions as ReadonlySet<string>&{add?:unknown}).add};}};const host=new HostRuntime(r,{permissions:new Set(["local-storage"])});host.registerBundled(probe);await expect(host.execute(smartFormsManifest.id,{})).resolves.toEqual({addType:"undefined"});});
  it("enforces declared host permissions",async()=>{const m={...smartForms,manifest:{...smartFormsManifest,permissions:["local-storage" as const]}};const r=new ModuleRegistry(policy);r.register({manifest:m.manifest,status:"automated-checks-passed"});const host=new HostRuntime(r,{permissions:new Set()});host.registerBundled(m);await expect(host.execute(m.manifest.id,{fields:[],values:{}})).rejects.toThrow(/permission denied/i);});
 });
 describe("Smart Forms",()=>{
