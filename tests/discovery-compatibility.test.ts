@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 import {discoverModules} from "../src/core/discovery";
 import {checkCompatibility} from "../src/core/compatibility";
 import {PermissionManager} from "../src/sdk/permissions";
+import {ModuleRegistry} from "../src/core/registry";
 import {smartFormsManifest} from "../src/modules/smart-forms";
 import {evidenceManifest} from "../src/modules/evidence-packager";
 const entries = [
