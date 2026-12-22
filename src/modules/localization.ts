@@ -1,0 +1,4 @@
+import type {FabricModule,ModuleManifest} from "../core/types";
+export type Locale="en"|"ur";export const dictionaries={en:{title:"Utility Fabric",smartForms:"Smart Forms",evidence:"Evidence Packager",language:"Language"},ur:{title:"یوٹیلٹی فیبرک",smartForms:"اسمارٹ فارمز",evidence:"ایویڈنس پیکجر",language:"زبان"}} as const;
+export const localizationManifest:ModuleManifest={id:"utility-fabric.localization",name:"Localization",version:"1.0.0",apiVersion:1,description:"Small English and Urdu dictionary with RTL direction metadata.",targets:["standard-web","pi-browser","solohost"],permissions:[],networkAccess:false,entry:"localization"};
+export const localization:FabricModule<{locale:Locale},{locale:Locale;direction:"ltr"|"rtl";messages:typeof dictionaries.en|typeof dictionaries.ur}>={manifest:localizationManifest,execute({locale}){return{locale,direction:locale==="ur"?"rtl":"ltr",messages:dictionaries[locale]};}};
