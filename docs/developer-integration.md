@@ -21,7 +21,9 @@ See [examples/host-integration/main.ts](../examples/host-integration/main.ts).
 
 - Registry metadata does not download or execute code.
 - No dynamic import from a manifest, remote script, `eval`, or arbitrary network access is provided.
-- A bundled module runs with the privileges of the host JavaScript realm. This SDK is not a sandbox for hostile code.
+- The bundled module manifest must exactly match the registered metadata, including targets and permissions.
+- The runtime exposes a read-only permission-set facade to module code; module code cannot add or revoke host grants through that interface.
+- A bundled module still runs with the privileges of the host JavaScript realm. This SDK is not a sandbox for hostile code.
 - The in-memory PermissionManager is a reference policy helper, not durable consent storage. The host owns persistence, identity, UX, and audit retention.
 - A permission grant is not a security review. Review source, dependencies, and release provenance before bundling.
 
