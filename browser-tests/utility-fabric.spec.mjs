@@ -74,3 +74,13 @@ test("Pi Sandbox lab initializes, checks features, authenticates and verifies wi
  await expect(page.locator(".pi-lab-output")).toContainText("Sandbox payment lifecycle completed.");
  await expect(page.locator(".pi-lab-output")).toContainText("No product or real-value asset was delivered.");
 });
+
+test("local AI semantic discovery is opt-in and does not fetch a model at page load",async({page})=>{
+ const modelRequests=[];
+ page.on("request",request=>{if(request.url().includes("cdn.jsdelivr.net")||request.url().includes("huggingface.co"))modelRequests.push(request.url());});
+ await page.goto("/");
+ await expect(page.getByRole("heading",{name:"Find utilities by meaning, not exact keywords"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Load local AI model"})).toBeVisible();
+ expect(modelRequests).toHaveLength(0);
+ await expect(page.locator(".local-ai-panel")).toContainText("No generative chatbot, paid API or server inference");
+});
