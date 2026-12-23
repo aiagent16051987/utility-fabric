@@ -1,0 +1,55 @@
+export type FindingStatus = "observed" | "missing" | "review-required" | "not-applicable";
+export type FindingSeverity = "critical" | "high" | "medium" | "info";
+export interface PiAppAuditInput { appName:string; appUrl:string; privacyPolicyUrl:string; transactionPolicy:"pi-only"|"mixed"|"not-applicable"; frontendSource:string; backendSource:string; }
+export interface PassportFinding { id:string; title:string; status:FindingStatus; severity:FindingSeverity; detail:string; evidence?:string; }
+export interface PiAppPassport { schemaVersion:"1.0"; tool:"Utility Fabric Pi App Passport"; appName:string; appUrl:string; generatedAt:string; assessment:"needs-attention"|"review-recommended"|"signals-observed"; counts:{observed:number;missing:number;reviewRequired:number;notApplicable:number}; findings:PassportFinding[]; limitations:string[]; digestSha256:string; }
+function has(source:string, pattern:RegExp):boolean { return pattern.test(source); }
+function evidenceLine(source:string, pattern:RegExp):string|undefined { const lines=source.split(/\r?\n/); const index=lines.findIndex(line=>pattern.test(line)); return index<0?undefined:"Line "+(index+1)+": "+lines[index]!.trim().slice(0,220); }
+function finding(id:string,title:string,status:FindingStatus,severity:FindingSeverity,detail:string,evidence?:string):PassportFinding { return evidence?{id,title,status,severity,detail,evidence}:{id,title,status,severity,detail}; }
+/** Offline source-pattern assessment. An observed pattern never proves secure runtime behavior. */
+export function auditPiApp(input:PiAppAuditInput):PassportFinding[] {
+ const frontend=input.frontendSource, backend=input.backendSource, findings:PassportFinding[]=[];
+ let validUrl=false;
+ try { const url=new URL(input.appUrl); validUrl=url.protocol==="https:"; if(url.hostname.toLowerCase().startsWith("pi")) findings.push(finding("branding-domain","Pi trademark / domain review","review-required","medium","Hostname begins with 'pi'. Confirm Pi trademark and listing compliance.")); else findings.push(finding("branding-domain","Pi trademark / domain review","review-required","info","No hostname-prefix warning detected. This is not trademark clearance.")); } catch {}
+ findings.push(finding("https-url","Production URL uses HTTPS",validUrl?"observed":"missing","high",validUrl?"Supplied app URL uses HTTPS.":"Provide a valid HTTPS production URL."));
+ let validPrivacy=false; try { validPrivacy=new URL(input.privacyPolicyUrl).protocol==="https:"; } catch {}
+ findings.push(finding("privacy-policy","Privacy policy URL",validPrivacy?"observed":"missing","medium",validPrivacy?"An HTTPS privacy-policy URL was supplied; its content has not been reviewed.":"Supply an HTTPS privacy-policy URL and review its content."));
+ const sdk=/https:\/\/sdk\.minepi\.com\/pi-sdk\.js/i;
+ findings.push(finding("sdk-loaded","Official Pi JavaScript SDK loaded",has(frontend,sdk)?"observed":"missing","high","Checks for the official SDK script URL.",evidenceLine(frontend,sdk)));
+ const init=/(?:window\s*\.\s*)?Pi\s*\.\s*init\s*\(/;
+ findings.push(finding("sdk-initialized","Pi SDK initialization",has(frontend,init)?"observed":"missing","high","Checks for Pi.init(); does not verify initialization order or runtime success.",evidenceLine(frontend,init)));
+ const auth=/(?:window\s*\.\s*)?Pi\s*\.\s*authenticate\s*\(/;
+ findings.push(finding("pi-auth","Pi authentication flow",has(frontend,auth)?"observed":"missing","high","Checks for Pi.authenticate(); backend token verification is separate.",evidenceLine(frontend,auth)));
+ const me=/api\.minepi\.com\/v2\/me|\/v2\/me/;
+ const bearer=/Authorization\s*[:=].{0,80}Bearer|Bearer\s*\+|Bearer\s*\$\{/i;
+ const serverAuth=has(backend,me)&&has(backend,bearer);
+ findings.push(finding("server-auth-verification","Backend verifies access token with Pi /me",serverAuth?"observed":"missing","critical","Requires /v2/me and Bearer authorization patterns in supplied backend source. Not a live API verification.",serverAuth?evidenceLine(backend,me):undefined));
+ const secret=/(?:PI_API_KEY|SERVER_API_KEY|serverApiKey|server_api_key|Authorization\s*[:=]\s*["']Key\s+)/i;
+ const frontendSecret=has(frontend,secret);
+ findings.push(finding("frontend-secret-scan","No obvious server-key pattern in frontend",frontendSecret?"missing":"observed",frontendSecret?"critical":"high",frontendSecret?"A server API key identifier or Key authorization pattern appears in frontend source. Remove it and rotate exposed credentials.":"No common server-key pattern detected. This is not a secret-scanning certification.",frontendSecret?evidenceLine(frontend,secret):undefined));
+ const envSecret=/(?:process\s*\.\s*env\s*(?:\.|\[)[^\n]{0,80}(?:PI|SERVER)[^\n]{0,40}API[^\n]{0,20}KEY|(?:PI|SERVER)_API_KEY\s*=)/i;
+ findings.push(finding("backend-secret-config","Backend server-key configuration",has(backend,envSecret)?"observed":"review-required","medium",has(backend,envSecret)?"Common environment-based server-key configuration pattern found; verify deployment secret storage.":"No common environment-variable pattern found. A managed secret store may still be valid; inspect deployment configuration.",evidenceLine(backend,envSecret)));
+ const payment=/(?:window\s*\.\s*)?Pi\s*\.\s*createPayment\s*\(/;
+ if(!has(frontend,payment)) findings.push(finding("payment-flow","Pi payment server handshake","not-applicable","info","No Pi.createPayment() call detected in supplied frontend source."));
+ else {
+  const approve=/\/payments\/[^\s"' ]{0,100}\/approve|\/approve\b/i;
+  const complete=/\/payments\/[^\s"' ]{0,100}\/complete|\/complete\b/i;
+  findings.push(finding("payment-approve","Backend payment approval",has(backend,approve)?"observed":"missing","critical","Pi U2A payments require server-side approval before blockchain submission.",evidenceLine(backend,approve)));
+  findings.push(finding("payment-complete","Backend payment completion",has(backend,complete)?"observed":"missing","critical","Payment completion must be confirmed by the backend before granting the purchased feature.",evidenceLine(backend,complete)));
+  findings.push(finding("payment-policy","Pi-only transaction policy declaration",input.transactionPolicy==="pi-only"?"observed":"missing","high",input.transactionPolicy==="pi-only"?"Developer declares Pi-only transactions; behavior was not independently inspected.":"Confirm transactions comply with Pi's current Pi-only listing requirements."));
+ }
+ const redirect=/(?:window\s*\.\s*open\s*\(|window\s*\.\s*location\s*(?:\.\s*href)?\s*=\s*["']https?:\/\/)/i;
+ findings.push(finding("external-redirects","External redirect review",has(frontend,redirect)?"review-required":"observed","medium",has(frontend,redirect)?"External navigation pattern detected. Pi listing guidance evaluates redirects case-by-case.":"No common external redirect pattern detected; this does not prove none exist.",evidenceLine(frontend,redirect)));
+ const tests=/(?:vitest|jest|playwright|describe\s*\(|it\s*\(|test\s*\()/i;
+ findings.push(finding("test-source","Automated test source supplied",has(backend,tests)||has(frontend,tests)?"observed":"review-required","medium","Only common test-framework text is detected. Actual test execution results must be attached and verified separately."));
+ return findings;
+}
+export async function createPiAppPassport(input:PiAppAuditInput,generatedAt=new Date().toISOString()):Promise<PiAppPassport> {
+ const findings=auditPiApp(input);
+ const counts={observed:findings.filter(x=>x.status==="observed").length,missing:findings.filter(x=>x.status==="missing").length,reviewRequired:findings.filter(x=>x.status==="review-required").length,notApplicable:findings.filter(x=>x.status==="not-applicable").length};
+ const assessment=counts.missing>0?"needs-attention":counts.reviewRequired>0?"review-recommended":"signals-observed";
+ const payload={schemaVersion:"1.0" as const,tool:"Utility Fabric Pi App Passport" as const,appName:input.appName.trim()||"Unnamed Pi app",appUrl:input.appUrl.trim(),generatedAt,assessment,counts,findings,limitations:["Offline static source-pattern assessment; not a security audit or Pi Network approval.","Observed means a text pattern was found; it does not prove code execution, endpoint correctness, or secure behavior.","Source is assessed locally in this browser and is not uploaded by this tool.","A human reviewer must inspect full source, deployment configuration, privacy policy, test results and a real Pi Browser end-to-end flow.","Always compare findings with current official Pi documentation."]};
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload)));
+ const digestSha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ return {...payload,digestSha256};
+}
