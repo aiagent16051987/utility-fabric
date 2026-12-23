@@ -56,6 +56,7 @@ export function createPiSandboxPanel():HTMLElement{
  let paymentRecoveryRequired=false;
  const log=(message:string)=>{result.textContent=message;};
  const setStatus=(message:string)=>{status.textContent=message;};
+ const getPendingIncomplete=():PiPaymentDTO|undefined=>pendingIncomplete;
 
  init.addEventListener("click",async()=>{
   init.disabled=true;setStatus("Loading official Pi SDK…");
@@ -90,12 +91,13 @@ export function createPiSandboxPanel():HTMLElement{
    });
    verify.disabled=false;
    log("Pi username: "+authResult.user.username+"\nApp-local UID: "+authResult.user.uid+"\nAccess token: kept in memory only; not displayed or persisted.\nNext: verify this token with your backend.");
-   if(pendingIncomplete){
-    const txid=pendingIncomplete.transaction?.txid;
-    if(pendingIncomplete.status.transaction_verified&&pendingIncomplete.transaction?.verified&&txid){
+   const incomplete=getPendingIncomplete();
+   if(incomplete){
+    const txid=incomplete.transaction?.txid;
+    if(incomplete.status.transaction_verified&&incomplete.transaction?.verified&&txid){
      try{
       backendUrl=safeEndpoint(backend.input.value);
-      await postJson(backendUrl,"/api/payments/complete",authResult.accessToken,{paymentId:pendingIncomplete.identifier,txid});
+      await postJson(backendUrl,"/api/payments/complete",authResult.accessToken,{paymentId:incomplete.identifier,txid});
       pendingIncomplete=undefined;paymentRecoveryRequired=false;
       setStatus("Previously incomplete Sandbox payment was verified and completed by your backend.");
       log("Incomplete payment recovery succeeded. You may run another Sandbox test.");
@@ -108,7 +110,7 @@ export function createPiSandboxPanel():HTMLElement{
      setStatus("Incomplete payment has no verified transaction yet. New payments remain blocked until reconciled.");
     }
    }
-   pay.disabled=Boolean(pendingIncomplete)||paymentRecoveryRequired;
+   pay.disabled=Boolean(getPendingIncomplete())||paymentRecoveryRequired;
   }catch(error){
    setStatus(error instanceof Error?error.message:"Pi authentication failed.");
    pay.disabled=true;
