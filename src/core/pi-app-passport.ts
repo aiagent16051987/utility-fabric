@@ -30,8 +30,17 @@ export function auditPiApp(input:PiAppAuditInput):PassportFinding[] {
  const envSecret=/(?:process\s*\.\s*env\s*(?:\.|\[)[^\n]{0,80}(?:PI|SERVER)[^\n]{0,40}API[^\n]{0,20}KEY|(?:PI|SERVER)_API_KEY\s*=)/i;
  findings.push(finding("backend-secret-config","Backend server-key configuration",has(backend,envSecret)?"observed":"review-required","medium",has(backend,envSecret)?"Common environment-based server-key configuration pattern found; verify deployment secret storage.":"No common environment-variable pattern found. A managed secret store may still be valid; inspect deployment configuration.",evidenceLine(backend,envSecret)));
  const payment=/(?:window\s*\.\s*)?Pi\s*\.\s*createPayment\s*\(/;
- if(!has(frontend,payment)) findings.push(finding("payment-flow","Pi payment server handshake","not-applicable","info","No Pi.createPayment() call detected in supplied frontend source."));
- else {
+ const helperPackage=/(?:pi-sdk-js|pi-sdk-react|pi-sdk-nextjs|pi-sdk-rails|@pinetwork\/pi-sdk-js|usePiPurchase|PiSdkBase)/i;
+ const directPayment=has(frontend,payment);
+ const helperDetected=has(frontend,helperPackage)||has(backend,helperPackage);
+ if(!directPayment&&!helperDetected) findings.push(finding("payment-flow","Pi payment server handshake","not-applicable","info","No direct Pi payment call or known Pi helper-package marker detected in supplied source."));
+ else if(helperDetected&&!directPayment) {
+  findings.push(finding("payment-helper-package","Pi helper-package integration review","review-required","medium","A Pi SDK helper package or abstraction was detected. Inspect its exact version, generated frontend/backend code and lifecycle handlers; this scanner does not infer that generated code is safe."));
+  findings.push(finding("payment-callbacks","Payment lifecycle callback review","review-required","high","The helper package may encapsulate callbacks. Inspect approval, completion, cancellation and incomplete-payment handling in the generated code."));
+  findings.push(finding("payment-approve","Backend Pi Platform approval review","review-required","critical","A helper package was detected; inspect its generated backend to confirm the server calls Pi's approval endpoint with a server-only key."));
+  findings.push(finding("payment-complete","Backend Pi Platform completion review","review-required","critical","A helper package was detected; inspect its generated backend to confirm completion is verified before delivering paid features."));
+  findings.push(finding("payment-policy","Pi-only transaction policy declaration",input.transactionPolicy==="pi-only"?"observed":"missing","high",input.transactionPolicy==="pi-only"?"Developer declares Pi-only transactions; behavior was not independently inspected.":"Confirm transactions comply with Pi's current Pi-only listing requirements."));
+ } else {
   const platformHost=/api\.minepi\.com/i;
   const approve=/\/approve\b/i;
   const complete=/\/complete\b/i;
