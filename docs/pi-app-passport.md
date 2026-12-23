@@ -27,6 +27,16 @@ Official sources:
 - https://minepi.com/blog/developer-web-console/
 - https://minepi.com/blog/developer-platform-updates/
 
+
+Pi also has a "Ten Minutes to Transactions" integration-library effort, including JavaScript, React, Next.js and Rails packages. These can scaffold or encapsulate portions of the Pi integration. The scanner recognizes common helper-package markers and deliberately reports manual review rather than assuming the generated integration is correct. It must not require developers to hand-write raw SDK calls when using supported helpers.
+
+Relevant references:
+- https://minepi.com/blog/10-minutes-pi-payments/
+- https://github.com/pi-apps/pi-sdk-js
+- https://github.com/pi-apps/pi-sdk-react
+- https://github.com/pi-apps/pi-sdk-nextjs
+- https://github.com/pi-apps/pi-sdk-rails
+
 ## Implemented MVP
 
 The browser-local scanner accepts app metadata plus frontend/backend source snippets and reports official SDK script, Pi.init, Pi.authenticate, backend /v2/me plus Bearer pattern, common server API key patterns in frontend, common backend environment-variable configuration, payment approval/completion patterns when Pi.createPayment is present, declared Pi-only transaction policy, HTTPS app URL, privacy-policy URL, possible external redirects and basic test-source presence. It creates a deterministic SHA-256 digest of the passport payload and exports JSON.
