@@ -60,3 +60,40 @@ The browser does not upload pasted source. Never paste secrets, access tokens, p
 ## Adoption hypothesis
 
 A passport may reduce avoidable integration mistakes and help developers explain app readiness to reviewers, users and collaborators. It may attract builders through a free preflight tool and reusable integration templates. It cannot guarantee listing, increase Pi adoption or prove market demand. Measure real usage, repeat runs, resolved findings, successful Sandbox flows and voluntarily published passports.
+
+## Pi Sandbox runtime and backend harness
+
+The dashboard now has an explicit Pi Sandbox lab. It loads the official Pi SDK only after a user clicks the initialize button, calls `Pi.init({ version: "2.0", sandbox: true })`, checks `Pi.nativeFeaturesList()`, and offers opt-in authentication with `username` and `payments` scopes. The access token remains in memory in the page and is never displayed or persisted. The optional 0.001 Test Pi payment is sandbox-only and requires a developer-operated backend.
+
+### Backend reference implementation
+
+`server/pi-platform-backend.mjs` is a zero-dependency Node.js reference backend. It:
+- verifies a user access token through Pi Platform API `GET /me`;
+- keeps `PI_API_KEY` server-side only;
+- checks payment ownership, direction, Testnet network, exact diagnostic amount/memo/metadata before approval;
+- completes only after Pi reports a verified transaction whose txid matches;
+- restricts browser CORS to one configured origin, limits request bodies and request rate, and returns no-store responses.
+
+Run locally with Node 24 or later:
+
+```sh
+PI_API_KEY='your-server-api-key' APP_ORIGIN='https://your-frontend.example' node server/pi-platform-backend.mjs
+```
+
+The API key is a secret: never commit it, paste it into the frontend, or expose it in GitHub Pages. Put the backend behind HTTPS before connecting a remote frontend. This example is a sandbox diagnostic, not a production commerce backend; it does not deliver products or maintain a durable order ledger. Confirm current Pi Developer Terms and Sandbox setup before use.
+
+### Required Pi-side setup
+
+1. Register a separate Testnet app in the Pi Developer Portal (available inside Pi Browser).
+2. Configure its Development URL and open the generated Sandbox URL.
+3. Authorize the Sandbox code in Pi Utilities.
+4. Deploy/run the reference backend with a server-only Testnet app key and exact frontend origin.
+5. Open Utility Fabric in the configured Sandbox context; initialize, authenticate, verify identity, then optionally run the 0.001 Test Pi diagnostic.
+
+Pi requires the developer to configure the Development URL and authorize the Sandbox code manually. The project cannot automate that account-level approval. A successful local CI run is not evidence of a successful live Pi Sandbox transaction.
+
+Official references:
+- https://developers.minepi.com/docs/build-first-app/Sandbox
+- https://developers.minepi.com/docs/api-reference/SdkReference
+- https://developers.minepi.com/docs/accept-payment/Payments
+- https://developers.minepi.com/docs/api-reference/PlatformAPI
