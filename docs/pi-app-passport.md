@@ -50,12 +50,11 @@ The browser does not upload pasted source. Never paste secrets, access tokens, p
 ## Next engineering gates
 
 1. AST-aware TypeScript/JavaScript analysis with confidence labels and source maps.
-2. Framework-specific Pi SDK fixtures and executable integration harness.
-3. Backend test adapters for /v2/me, /approve and /complete using Pi Sandbox only.
-4. Pi Browser device matrix and real-device regression evidence.
-5. Signed attestations only after key management, issuer identity and revocation design.
-6. Community benchmark corpus and independent human review.
-7. Developer demand validation before a registry or hosted service.
+2. Framework-specific source adapters and broader generated-code coverage.
+3. Pi Browser device matrix and real-device Sandbox regression evidence; current Playwright tests use a mocked SDK.
+4. Signed attestations only after key management, issuer identity and revocation design.
+5. Community benchmark corpus and independent human review.
+6. Developer demand validation before a registry or hosted service.
 
 ## Adoption hypothesis
 
