@@ -83,3 +83,7 @@ Tests:
 - `npm test` — Vitest unit tests.
 - `npm run test:server` — Node security/contract tests for the reference backend.
 - `npm run test:e2e` — Playwright browser regression suite.
+
+## On-device AI
+
+Utility Fabric now includes an optional neural semantic-discovery feature using Transformers.js 4.3.2 and the Apache-2.0 `Xenova/all-MiniLM-L6-v2` sentence-embedding model, pinned to model revision `751bff37182d3f1213fa05d7196b954e230abad9`. It runs quantized q8 inference in the browser and ranks local module descriptions by cosine similarity. It is not a generative chatbot, does not write code, and does not verify engineering correctness. Model weights/runtime are fetched only after the user opts in; query text is processed locally and is not sent to an inference API. The first model download is approximately 23 MB plus runtime assets. English-first matching is expected; low-memory Pi Browser devices may be slow or unsupported.
