@@ -32,10 +32,16 @@ export function auditPiApp(input:PiAppAuditInput):PassportFinding[] {
  const payment=/(?:window\s*\.\s*)?Pi\s*\.\s*createPayment\s*\(/;
  if(!has(frontend,payment)) findings.push(finding("payment-flow","Pi payment server handshake","not-applicable","info","No Pi.createPayment() call detected in supplied frontend source."));
  else {
-  const approve=/\/payments\/[^\s"' ]{0,100}\/approve|\/approve\b/i;
-  const complete=/\/payments\/[^\s"' ]{0,100}\/complete|\/complete\b/i;
-  findings.push(finding("payment-approve","Backend payment approval",has(backend,approve)?"observed":"missing","critical","Pi U2A payments require server-side approval before blockchain submission.",evidenceLine(backend,approve)));
-  findings.push(finding("payment-complete","Backend payment completion",has(backend,complete)?"observed":"missing","critical","Payment completion must be confirmed by the backend before granting the purchased feature.",evidenceLine(backend,complete)));
+  const platformHost=/api\.minepi\.com/i;
+  const approve=/\/approve\b/i;
+  const complete=/\/complete\b/i;
+  const approvalObserved=has(backend,platformHost)&&has(backend,approve);
+  const completionObserved=has(backend,platformHost)&&has(backend,complete);
+  const approvalCallback=/onReadyForServerApproval/;
+  const completionCallback=/onReadyForServerCompletion/;
+  findings.push(finding("payment-callbacks","Frontend payment callbacks",has(frontend,approvalCallback)&&has(frontend,completionCallback)?"observed":"missing","high","Both documented callbacks should send payment ID and transaction ID to the backend.",evidenceLine(frontend,approvalCallback)));
+  findings.push(finding("payment-approve","Backend calls Pi Platform payment approval",approvalObserved?"observed":"missing","critical","Requires both the Pi Platform API host and an approval endpoint pattern; a local /approve route alone is insufficient.",approvalObserved?evidenceLine(backend,platformHost):undefined));
+  findings.push(finding("payment-complete","Backend calls Pi Platform payment completion",completionObserved?"observed":"missing","critical","Requires both the Pi Platform API host and a completion endpoint pattern; a local /complete route alone is insufficient.",completionObserved?evidenceLine(backend,platformHost):undefined));
   findings.push(finding("payment-policy","Pi-only transaction policy declaration",input.transactionPolicy==="pi-only"?"observed":"missing","high",input.transactionPolicy==="pi-only"?"Developer declares Pi-only transactions; behavior was not independently inspected.":"Confirm transactions comply with Pi's current Pi-only listing requirements."));
  }
  const redirect=/(?:window\s*\.\s*open\s*\(|window\s*\.\s*location\s*(?:\.\s*href)?\s*=\s*["']https?:\/\/)/i;
