@@ -72,3 +72,14 @@ Utility Fabric now includes an offline Pi App Passport assessment preview. Devel
 This is a static source-pattern checker, **not** a Pi approval, security certification, runtime test, or guarantee of Mainnet listing. "Pattern observed" is not proof that a flow works. Pasted source is processed in the browser and is not uploaded by this feature. Never paste credentials or personal data.
 
 See [Pi App Passport research and trust model](docs/pi-app-passport.md). The current implementation is an MVP; AST analysis, executable Sandbox adapters, Pi Browser device testing and signed attestations remain future work.
+
+## Pi Sandbox integration lab
+
+The dashboard includes an opt-in Pi SDK v2 Sandbox diagnostic panel. It loads the official SDK only after user action, checks native features, requests username/payments consent, verifies the returned access token through a developer-operated backend, and can run a fixed 0.001 Test Pi diagnostic payment. It has no Mainnet payment mode.
+
+A zero-dependency Node reference backend lives in `server/pi-platform-backend.mjs`. See [Pi App Passport research and Sandbox harness documentation](docs/pi-app-passport.md). The backend must run with a server-only `PI_API_KEY`, exact `APP_ORIGIN`, and HTTPS when accessed remotely. The example is a sandbox diagnostic, not a production commerce backend.
+
+Tests:
+- `npm test` — Vitest unit tests.
+- `npm run test:server` — Node security/contract tests for the reference backend.
+- `npm run test:e2e` — Playwright browser regression suite.
