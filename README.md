@@ -64,3 +64,11 @@ MIT. See [LICENSE](LICENSE).
 - **Browser regression tests:** Playwright checks dashboard rendering, discovery, compatibility display, permission grant/revoke, form validation and evidence hashing. See [browser testing](docs/browser-testing.md).
 
 The registry does not load remote code. Host applications must explicitly bundle reviewed module implementations. Bundled JavaScript runs with host-origin privileges; the SDK is not a sandbox for hostile code.
+
+## Pi App Passport (new engineering preview)
+
+Utility Fabric now includes an offline Pi App Passport assessment preview. Developers can provide app metadata plus frontend/backend source snippets to check common Pi SDK, authentication, payment-handshake, HTTPS, privacy URL and client-side secret patterns. The tool exports a reproducible JSON assessment with a SHA-256 payload digest.
+
+This is a static source-pattern checker, **not** a Pi approval, security certification, runtime test, or guarantee of Mainnet listing. "Pattern observed" is not proof that a flow works. Pasted source is processed in the browser and is not uploaded by this feature. Never paste credentials or personal data.
+
+See [Pi App Passport research and trust model](docs/pi-app-passport.md). The current implementation is an MVP; AST analysis, executable Sandbox adapters, Pi Browser device testing and signed attestations remain future work.
