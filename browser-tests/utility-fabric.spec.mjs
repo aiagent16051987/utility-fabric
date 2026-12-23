@@ -35,3 +35,52 @@ test("smart form validation and evidence hashing work",async({page})=>{
  await page.getByRole("button",{name:"Create integrity hash"}).click();
  await expect(page.locator("pre.result")).toContainText("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 });
+
+test("Pi Sandbox lab does not load the SDK until explicit user action",async({page})=>{
+ await page.goto("/");
+ await expect(page.getByRole("heading",{name:"Pi Sandbox integration lab"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Load & initialize Pi Sandbox SDK"})).toBeEnabled();
+ await expect(page.locator('script[src="https://sdk.minepi.com/pi-sdk.js"]')).toHaveCount(0);
+});
+test("Pi Sandbox lab initializes, checks features, authenticates and verifies with a backend",async({page})=>{
+ await page.addInitScript(()=>{
+  window.__piCalls=[];
+  window.Pi={
+   init(options){window.__piCalls.push(["init",options]);},
+   async nativeFeaturesList(){return ["request_permission","inline_media"];},
+   async authenticate(scopes,onIncomplete){window.__piCalls.push(["auth",scopes]);return {accessToken:"fake-access-token-not-real-1234567890",user:{uid:"sandbox-uid",username:"sandbox-user"}};},
+   createPayment(data,callbacks){window.__piCalls.push(["payment",data]);void callbacks.onReadyForServerApproval("test-payment-001").then(()=>callbacks.onReadyForServerCompletion("test-payment-001","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));}
+  };
+ });
+ await page.route("https://backend.example/**",async route=>{
+  const url=new URL(route.request().url());
+  if(url.pathname==="/api/auth/verify")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({verified:true,uid:"sandbox-uid",username:"sandbox-user"})});
+  if(url.pathname==="/api/payments/approve")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({approved:true})});
+  if(url.pathname==="/api/payments/complete")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({completed:true})});
+  return route.fulfill({status:404,contentType:"application/json",body:"{}"});
+ });
+ await page.goto("/");
+ await page.getByLabel("Your backend base URL").fill("https://backend.example");
+ await page.getByRole("button",{name:"Load & initialize Pi Sandbox SDK"}).click();
+ await expect(page.locator(".pi-lab-output")).toContainText("Mode: Sandbox only");
+ await page.getByRole("button",{name:"Check native features"}).click();
+ await expect(page.locator(".pi-lab-output")).toContainText("request_permission");
+ await page.getByRole("button",{name:"Authenticate / recover incomplete payment"}).click();
+ await expect(page.locator(".pi-lab-output")).toContainText("sandbox-user");
+ await expect(page.locator(".pi-lab-output")).not.toContainText("fake-access-token");
+ await page.getByRole("button",{name:"Verify identity with backend"}).click();
+ await expect(page.locator(".pi-lab-output")).toContainText("Server-verified UID: sandbox-uid");
+ await page.getByRole("button",{name:"Run 0.001 Test Pi payment"}).click();
+ await expect(page.locator(".pi-lab-output")).toContainText("Sandbox payment lifecycle completed.");
+ await expect(page.locator(".pi-lab-output")).toContainText("No product or real-value asset was delivered.");
+});
+
+test("local AI semantic discovery is opt-in and does not fetch a model at page load",async({page})=>{
+ const modelRequests=[];
+ page.on("request",request=>{if(request.url().includes("cdn.jsdelivr.net")||request.url().includes("huggingface.co"))modelRequests.push(request.url());});
+ await page.goto("/");
+ await expect(page.getByRole("heading",{name:"Find utilities by meaning, not exact keywords"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Load local AI model"})).toBeVisible();
+ expect(modelRequests).toHaveLength(0);
+ await expect(page.locator(".local-ai-panel")).toContainText("No generative chatbot, paid API or server inference");
+});

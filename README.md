@@ -1,74 +1,73 @@
 # Utility Fabric
 
-An open, free, modular utility infrastructure for Pi applications and the web.
+Free, modular utility infrastructure for Pi developers and the wider web. Utility Fabric combines reusable browser utilities, host-controlled permissions, Pi integration diagnostics, evidence-aware release tooling and optional local AI.
 
-Utility Fabric is designed around four layers:
+## Product layers
 
-- **Utility Shelf** — discover and use supported utilities.
-- **Integration SDK** — explicit host-app integration through typed interfaces.
-- **Module Registry** — versioned manifests and metadata; community modules are not executed by the registry.
-- **Trust & Compatibility Engine** — permission checks, compatibility profiles, and evidence-aware release states.
+- **Utility Shelf:** discover and use first-party utilities.
+- **Integration SDK:** typed host integration; the host explicitly imports and executes bundled code.
+- **Module Registry:** versioned metadata and compatibility checks. Registry entries are not executable code.
+- **Trust & Compatibility:** deny-by-default permissions, evidence-aware release states and technical assessment.
+- **Pi App Passport:** offline source-pattern preflight for common Pi integration risks.
+- **Pi Sandbox Lab:** opt-in official Pi SDK v2 Sandbox diagnostics plus a self-hosted reference backend.
+- **Local AI:** optional sentence-embedding inference for semantic module discovery.
 
-## Initial modules
+## Included utilities
 
-- Smart Forms: schema-driven form validation and conditional fields.
-- Evidence Packager: SHA-256 integrity manifests for supplied artifacts. A hash proves byte integrity only; it does not prove truth, authorship, or chain of custody.
-- Localization: English and Urdu strings with basic RTL support.
+- Smart Forms — schema-driven validation and conditional visibility.
+- Evidence Packager — SHA-256 integrity manifests. A hash proves byte integrity only, not truth, authorship or chain of custody.
+- Localization — English and Urdu strings with basic RTL support.
+- Module discovery and host compatibility — deterministic metadata search and compatibility evaluation.
 
-## Host integration SDK\n\nThe typed host runtime executes only module objects that the host application explicitly imports and registers. Registry metadata is not executable code. A host must grant each declared permission; API v1 rejects network-enabled manifests. This is an integration boundary, not a sandbox for hostile JavaScript.\n\n## Security model
+## Actual AI capability
 
-- Deny-by-default permissions and explicit host-app consent.
-- No arbitrary remote JavaScript execution in host applications.
-- Typed interfaces, versioned manifests, and compatibility checks.
-- Automated checks are not a security certification. Modules should be labelled as submitted, automated checks passed, or reviewed according to the evidence actually available.
+The optional **On-device Semantic Discovery** panel uses a real neural sentence-embedding model: `Xenova/all-MiniLM-L6-v2` (Apache-2.0), pinned to revision `751bff37182d3f1213fa05d7196b954e230abad9`, through Transformers.js 4.3.2. It runs q8 ONNX inference in the browser and ranks module descriptions by cosine similarity.
 
-## AI status
+This is AI/ML inference, **not** a generative LLM, chatbot, code generator or engineering validator. The first model/runtime download is approximately 23 MB plus assets. Model loading is opt-in; query text is embedded locally and is not sent to an inference API. The feature is English-first and may be slow or unsupported on low-memory Pi Browser devices. Core utilities work without it. See [local AI architecture](docs/local-ai.md).
 
-There is no AI model, LLM, agent, neural network, or on-device inference runtime in v0.1.0. Current discovery, compatibility, evidence and release workflows are deterministic engineering software, not AI. An actual AI capability must be delivered as a separately testable local-inference subsystem with a named model, licence and provenance, hardware/resource requirements, prompt/data boundaries, evaluation set, and an explicit no-network mode. No paid API or hidden remote inference is used or implied.
+## Pi App Passport and Sandbox
 
-## Current scope and limitations
+The Pi App Passport performs local static source-pattern assessment and exports a JSON evidence record with a SHA-256 digest. It is not Pi approval, a security certification, AST analysis or proof of runtime behavior.
 
-This repository is an early web-based foundation. It does not currently claim Pi SDK authentication, Pi payments, Pi Mainnet listing, production security certification, or execution of third-party modules. Pi-specific integration must use the official SDK and server-side verification where required.
+The Pi Sandbox Lab loads the official SDK only after user action, initializes SDK v2 with `sandbox: true`, checks native features, requests explicit authentication consent and can run a fixed 0.001 Test Pi diagnostic payment through a developer-operated backend. It has **no Mainnet payment mode**.
 
-## GitHub Pages deployment
+The zero-dependency Node reference backend is in `server/pi-platform-backend.mjs`. It verifies access tokens with Pi `/me`, keeps `PI_API_KEY` server-side, validates ownership and Testnet payment metadata, and completes only Pi-verified transactions. It is a sandbox diagnostic, not a production commerce backend; it has no order ledger, fulfillment, refunds or Mainnet support. Remote use requires HTTPS and a configured Pi Testnet app. See [backend setup](server/README.md) and [Pi integration research](docs/pi-app-passport.md).
 
-The deployment workflow is intentionally manual. Before running it:
-1. Open **Settings → Pages**.
-2. Set **Build and deployment → Source** to **GitHub Actions**.
-3. Open **Actions → Deploy to GitHub Pages → Run workflow** on the `main` branch.
+**Manual Pi prerequisite:** the owner must register a separate Testnet app in Pi Developer Portal, configure its Development URL and authorize the Sandbox in Pi Utilities. Repository CI cannot perform those account-level actions or prove a live Sandbox transaction.
 
-The expected project URL is `https://aiagent16051987.github.io/utility-fabric/` after GitHub reports a successful deployment. A successful CI build alone does not mean the Pages site is deployed.
+## Security and trust boundaries
 
-## Development
+- Registry metadata is never treated as executable code.
+- The host must explicitly bundle module code and grant declared permissions.
+- The host runtime is not a sandbox for hostile JavaScript; bundled modules run with host-origin privileges.
+- No arbitrary remote JavaScript loader is provided.
+- Server API keys must never enter browser code or Git history.
+- AI similarity never approves permissions, security, payments, releases or Pi listings.
+- Automated checks and Passport results are not security certification.
 
-```bash
+## Development and tests
+
+Requires Node.js 24 or later.
+
+```sh
 npm ci
 npm test
+npm run test:server
 npm run build
+npm run test:e2e
 npm run dev
 ```
 
-See [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before proposing modules.
+- Vitest covers deterministic modules and semantic-ranking primitives.
+- Node's built-in test runner covers backend security and Pi API contract behavior with mocked upstream responses.
+- Playwright covers dashboard interactions, Pi Sandbox UI behavior and opt-in AI loading.
 
-## License
+## Deployment
 
-MIT. See [LICENSE](LICENSE).
+GitHub Actions deploys GitHub Pages after a successful CI run on `main`; the deployment workflow can also be dispatched manually. GitHub Pages hosts only the static frontend. The Pi reference backend must be run separately by the developer and must never be deployed as static browser code.
 
+Live frontend: https://aiagent16051987.github.io/utility-fabric/
 
-## Engineering progress (pre-launch; public version remains v0.1.0)
+## Version and license
 
-- **Module discovery:** deterministic local search across module ID, name and description, with host-target and status filters.
-- **Compatibility engine:** evaluates declared host target, API version, permission allowlist and network policy. A positive result is metadata compatibility only, not a security certification.
-- **Permission manager:** deny-by-default grant, deny and revoke decisions. The reference manager is in-memory; host apps must own consent UX and secure persistence.
-- **Developer SDK example:** see [developer integration](docs/developer-integration.md) and [example host integration](examples/host-integration/main.ts).
-- **Browser regression tests:** Playwright checks dashboard rendering, discovery, compatibility display, permission grant/revoke, form validation and evidence hashing. See [browser testing](docs/browser-testing.md).
-
-The registry does not load remote code. Host applications must explicitly bundle reviewed module implementations. Bundled JavaScript runs with host-origin privileges; the SDK is not a sandbox for hostile code.
-
-## Pi App Passport (new engineering preview)
-
-Utility Fabric now includes an offline Pi App Passport assessment preview. Developers can provide app metadata plus frontend/backend source snippets to check common Pi SDK, authentication, payment-handshake, HTTPS, privacy URL and client-side secret patterns. The tool exports a reproducible JSON assessment with a SHA-256 payload digest.
-
-This is a static source-pattern checker, **not** a Pi approval, security certification, runtime test, or guarantee of Mainnet listing. "Pattern observed" is not proof that a flow works. Pasted source is processed in the browser and is not uploaded by this feature. Never paste credentials or personal data.
-
-See [Pi App Passport research and trust model](docs/pi-app-passport.md). The current implementation is an MVP; AST analysis, executable Sandbox adapters, Pi Browser device testing and signed attestations remain future work.
+Public version remains `v0.1.0` pending explicit launch approval. MIT license; see [LICENSE](LICENSE).
