@@ -1,5 +1,5 @@
 import {createServer} from "node:http";
-import {randomUUID} from "node:crypto";
+import {randomUUID} from "node:crypto";\nimport {fileURLToPath} from "node:url";
 const PI_API_BASE="https://api.minepi.com/v2";
 const MAX_BODY=16*1024;
 const TEST_AMOUNT=0.001;
@@ -7,7 +7,7 @@ const TEST_MEMO="Utility Fabric Sandbox integration test";
 const PAYMENT_ID=/^[A-Za-z0-9_-]{1,128}$/;
 function json(res,status,payload){res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"});res.end(JSON.stringify(payload));}
 async function readBody(req){let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>MAX_BODY)throw Object.assign(new Error("Request body too large."),{status:413});chunks.push(chunk);}if(!chunks.length)return{};if(!String(req.headers["content-type"]??"").toLowerCase().includes("application/json"))throw Object.assign(new Error("Content-Type must be application/json."),{status:415});try{return JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{throw Object.assign(new Error("Invalid JSON body."),{status:400});}}
-function bearer(req){const value=String(req.headers.authorization??"");const match=/^Bearer ([A-Za-z0-9._~-]{20,4096})$/.exec(value);if(!match)throw Object.assign(new Error("A valid Pi access token is required."),{status:401});return match[1];}
+function bearer(req){const value=String(req.headers.authorization??"");const match=/^Bearer ([A-Za-z0-9._~+\\/-]{20,4096}={0,2})$/.exec(value);if(!match)throw Object.assign(new Error("A valid Pi access token is required."),{status:401});return match[1];}
 export function createPiPlatformBackend({apiKey,allowedOrigin,fetchImpl=fetch,apiBase=PI_API_BASE}={}){
  if(!apiKey||typeof apiKey!=="string")throw new Error("PI_API_KEY is required.");
  if(!allowedOrigin||typeof allowedOrigin!=="string")throw new Error("APP_ORIGIN must be set to the exact frontend origin.");
@@ -28,7 +28,7 @@ export function createPiPlatformBackend({apiKey,allowedOrigin,fetchImpl=fetch,ap
    const url=new URL(req.url??"/","http://localhost");
    if(req.method==="GET"&&url.pathname==="/health"){json(res,200,{ok:true,service:"utility-fabric-pi-sandbox-backend",mode:"sandbox-test-only"});return;}
    if(req.method!=="POST"){json(res,405,{error:"Method not allowed."});return;}
-   const body=await readBody(req),token=bearer(req),user=await verifiedUser(token);
+   const body=await readBody(req);if(!body||typeof body!=="object"||Array.isArray(body))throw Object.assign(new Error("JSON body must be an object."),{status:400});const token=bearer(req),user=await verifiedUser(token);
    if(url.pathname==="/api/auth/verify"){json(res,200,{verified:true,uid:user.uid,username:typeof user.username==="string"?user.username:null});return;}
    if(url.pathname==="/api/payments/approve"){
     const payment=await ownedTestPayment(String(body.paymentId??""),user.uid);
@@ -50,7 +50,7 @@ export function createPiPlatformBackend({apiKey,allowedOrigin,fetchImpl=fetch,ap
  });
  return server;
 }
-if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
+if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
  const apiKey=process.env.PI_API_KEY,allowedOrigin=process.env.APP_ORIGIN,port=Number(process.env.PORT??8787);
  const server=createPiPlatformBackend({apiKey,allowedOrigin});
  server.listen(port,"0.0.0.0",()=>process.stdout.write("Pi Sandbox backend listening on "+port+"\n"));
