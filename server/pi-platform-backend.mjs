@@ -1,5 +1,6 @@
 import {createServer} from "node:http";
-import {randomUUID} from "node:crypto";\nimport {fileURLToPath} from "node:url";
+import {randomUUID} from "node:crypto";
+import {fileURLToPath} from "node:url";
 const PI_API_BASE="https://api.minepi.com/v2";
 const MAX_BODY=16*1024;
 const TEST_AMOUNT=0.001;
