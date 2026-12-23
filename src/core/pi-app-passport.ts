@@ -47,7 +47,7 @@ export function auditPiApp(input:PiAppAuditInput):PassportFinding[] {
 export async function createPiAppPassport(input:PiAppAuditInput,generatedAt=new Date().toISOString()):Promise<PiAppPassport> {
  const findings=auditPiApp(input);
  const counts={observed:findings.filter(x=>x.status==="observed").length,missing:findings.filter(x=>x.status==="missing").length,reviewRequired:findings.filter(x=>x.status==="review-required").length,notApplicable:findings.filter(x=>x.status==="not-applicable").length};
- const assessment=counts.missing>0?"needs-attention":counts.reviewRequired>0?"review-recommended":"signals-observed";
+ const assessment:PiAppPassport["assessment"]=counts.missing>0?"needs-attention":counts.reviewRequired>0?"review-recommended":"signals-observed";
  const payload={schemaVersion:"1.0" as const,tool:"Utility Fabric Pi App Passport" as const,appName:input.appName.trim()||"Unnamed Pi app",appUrl:input.appUrl.trim(),generatedAt,assessment,counts,findings,limitations:["Offline static source-pattern assessment; not a security audit or Pi Network approval.","Observed means a text pattern was found; it does not prove code execution, endpoint correctness, or secure behavior.","Source is assessed locally in this browser and is not uploaded by this tool.","A human reviewer must inspect full source, deployment configuration, privacy policy, test results and a real Pi Browser end-to-end flow.","Always compare findings with current official Pi documentation."]};
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload)));
  const digestSha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
