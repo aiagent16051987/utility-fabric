@@ -31,10 +31,6 @@
 ## Non-goals for v0.1
 No wallet custody, payment processing, arbitrary third-party code execution, privileged Pi operations, or automatic installation into unrelated apps.
 
-## AI capability status
-
-The current v0.1.0 application has no AI model or inference runtime. Its current engines are deterministic. A future local AI subsystem must be optional, model-versioned, provenance-checked, resource-bounded, evaluated against a task-specific test set, and default to no network access. The host must never describe deterministic rule checks as AI-generated reasoning.
-
 ## Optional local AI boundary
 
 The optional semantic discovery panel uses an on-device sentence-embedding model to rank local module descriptions. It loads only after explicit user action; model/runtime artifacts are downloaded from public CDNs, while query inference remains in-browser. It is not generative AI and has no authority over permission, security, payment, release or Pi listing decisions. See [local AI design and evaluation gates](local-ai.md).
