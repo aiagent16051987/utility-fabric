@@ -65,12 +65,12 @@ test("Pi Sandbox lab initializes, checks features, authenticates and verifies wi
  await expect(page.locator(".pi-lab-output")).toContainText("Mode: Sandbox only");
  await page.getByRole("button",{name:"Check native features"}).click();
  await expect(page.locator(".pi-lab-output")).toContainText("request_permission");
- await page.getByRole("button",{name:"Authenticate for sandbox"}).click();
+ await page.getByRole("button",{name:"Authenticate / recover incomplete payment"}).click();
  await expect(page.locator(".pi-lab-output")).toContainText("sandbox-user");
  await expect(page.locator(".pi-lab-output")).not.toContainText("fake-access-token");
  await page.getByRole("button",{name:"Verify identity with backend"}).click();
  await expect(page.locator(".pi-lab-output")).toContainText("Server-verified UID: sandbox-uid");
  await page.getByRole("button",{name:"Run 0.001 Test Pi payment"}).click();
  await expect(page.locator(".pi-lab-output")).toContainText("Sandbox payment lifecycle completed.");
- await expect(page.locator(".pi-lab-output")).not.toContainText("real-value asset");
+ await expect(page.locator(".pi-lab-output")).toContainText("No product or real-value asset was delivered.");
 });
