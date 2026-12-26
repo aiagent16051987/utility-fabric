@@ -54,6 +54,9 @@ export function createPiSandboxPanel():HTMLElement{
  let pendingIncomplete:PiPaymentDTO|undefined;
  let backendUrl="";
  let paymentRecoveryRequired=false;
+ let backendIdentityVerified=false;
+ let paymentInFlight=false;
+ const updateControls=()=>{features.disabled=!sdk;auth.disabled=!sdk||paymentInFlight;verify.disabled=!authResult||paymentInFlight;pay.disabled=!sdk||!authResult||!backendIdentityVerified||Boolean(pendingIncomplete)||paymentRecoveryRequired||paymentInFlight;};
  const log=(message:string)=>{result.textContent=message;};
  const setStatus=(message:string)=>{status.textContent=message;};
  const getPendingIncomplete=():PiPaymentDTO|undefined=>pendingIncomplete;
@@ -64,7 +67,7 @@ export function createPiSandboxPanel():HTMLElement{
    sdk=await initializePiSandbox();
    setStatus("Pi SDK loaded and initialized with version 2.0, sandbox:true.");
    log("SDK: available\nInitialization: complete\nMode: Sandbox only\nMainnet payment mode: unavailable");
-   features.disabled=auth.disabled=false;
+   updateControls();
   }catch(error){
    setStatus(error instanceof Error?error.message:"SDK initialization failed.");
    log("Initialization failed.");
@@ -81,7 +84,7 @@ export function createPiSandboxPanel():HTMLElement{
  });
  auth.addEventListener("click",async()=>{
   if(!sdk)return;
-  auth.disabled=true;authResult=undefined;pendingIncomplete=undefined;
+  auth.disabled=true;authResult=undefined;backendIdentityVerified=false;pendingIncomplete=undefined;updateControls();
   setStatus("Waiting for explicit Pi Sandbox authentication consent…");
   try{
    authResult=await sdk.authenticate(["username","payments"],payment=>{
@@ -89,7 +92,7 @@ export function createPiSandboxPanel():HTMLElement{
     setStatus("An incomplete Pi payment was reported. It must be reconciled before another payment.");
     log("Incomplete payment detected:\nID: "+payment.identifier+"\nTransaction verified: "+String(payment.status.transaction_verified)+"\nDeveloper completed: "+String(payment.status.developer_completed));
    });
-   verify.disabled=false;
+   updateControls();
    log("Pi username: "+authResult.user.username+"\nApp-local UID: "+authResult.user.uid+"\nAccess token: kept in memory only; not displayed or persisted.\nNext: verify this token with your backend.");
    const incomplete=getPendingIncomplete();
    if(incomplete){
@@ -110,7 +113,7 @@ export function createPiSandboxPanel():HTMLElement{
      setStatus("Incomplete payment has no verified transaction yet. New payments remain blocked until reconciled.");
     }
    }
-   pay.disabled=Boolean(getPendingIncomplete())||paymentRecoveryRequired;
+   updateControls();
   }catch(error){
    setStatus(error instanceof Error?error.message:"Pi authentication failed.");
    pay.disabled=true;
@@ -123,15 +126,17 @@ export function createPiSandboxPanel():HTMLElement{
    backendUrl=safeEndpoint(backend.input.value);
    const verified=await postJson(backendUrl,"/api/auth/verify",authResult.accessToken,{});
    if(verified.verified!==true||typeof verified.uid!=="string")throw new Error("Backend did not return a verified identity.");
-   setStatus("Backend verified the Pi access token with the Pi Platform API.");
+   if(verified.uid!==authResult.user.uid)throw new Error("Backend identity does not match the authenticated Pi account.");
+   backendIdentityVerified=true;
+   setStatus("Backend verified the same Pi account with the Pi Platform API.");
    log("Server-verified UID: "+verified.uid+"\nUsername: "+String(verified.username??"not supplied")+"\nAccess token: never displayed, logged or stored by this UI.");
-   pay.disabled=Boolean(pendingIncomplete)||paymentRecoveryRequired;
+   updateControls();
   }catch(error){setStatus(error instanceof Error?error.message:"Backend verification failed.");}
   finally{verify.disabled=false;}
  });
  pay.addEventListener("click",()=>{
-  if(!sdk||!authResult||pendingIncomplete||paymentRecoveryRequired)return;
-  pay.disabled=true;
+  if(!sdk||!authResult||!backendIdentityVerified||pendingIncomplete||paymentRecoveryRequired||paymentInFlight)return;
+  paymentInFlight=true;updateControls();
   setStatus("Opening Pi Sandbox payment overlay. Confirm only if you intend to test with Test Pi.");
   try{
    backendUrl=safeEndpoint(backend.input.value);
@@ -140,28 +145,30 @@ export function createPiSandboxPanel():HTMLElement{
     {
      onReadyForServerApproval:async paymentId=>{
       try{
-       await postJson(backendUrl,"/api/payments/approve",authResult!.accessToken,{paymentId});
+       const approval=await postJson(backendUrl,"/api/payments/approve",authResult!.accessToken,{paymentId});
+       if(approval.approved!==true)throw new Error("Backend did not confirm Pi payment approval.");
        setStatus("Pi Platform approved the Sandbox test payment. Waiting for user transaction.");
-      }catch(error){setStatus("Server approval failed: "+(error instanceof Error?error.message:"unknown error"));}
+      }catch(error){paymentRecoveryRequired=true;paymentInFlight=false;updateControls();setStatus("Server approval failed. Re-authenticate to reconcile the incomplete payment: "+(error instanceof Error?error.message:"unknown error"));}
      },
      onReadyForServerCompletion:async(paymentId,txid)=>{
       try{
-       await postJson(backendUrl,"/api/payments/complete",authResult!.accessToken,{paymentId,txid});
-       paymentRecoveryRequired=false;
+       const completion=await postJson(backendUrl,"/api/payments/complete",authResult!.accessToken,{paymentId,txid});
+       if(completion.completed!==true)throw new Error("Backend did not confirm Pi payment completion.");
+       paymentRecoveryRequired=false;paymentInFlight=false;
        setStatus("Pi Platform confirmed payment completion in Sandbox.");
        log("Sandbox payment lifecycle completed.\nPayment ID: "+paymentId+"\nTransaction ID: "+txid+"\nNo product or real-value asset was delivered.");
-       pay.disabled=false;
+       updateControls();
       }catch(error){
-       paymentRecoveryRequired=true;pay.disabled=true;
+       paymentRecoveryRequired=true;paymentInFlight=false;updateControls();
        setStatus("Server completion failed. New payments are blocked; authenticate again to recover the incomplete payment.");
        log("Payment remains unresolved. Do not deliver anything. Backend error: "+(error instanceof Error?error.message:"unknown error"));
       }
      },
-     onCancel:paymentId=>{setStatus("Sandbox payment cancelled: "+paymentId);pay.disabled=false;},
-     onError:error=>{setStatus("Sandbox payment error: "+error.message);pay.disabled=false;}
+     onCancel:paymentId=>{paymentInFlight=false;updateControls();setStatus("Sandbox payment cancelled: "+paymentId);},
+     onError:error=>{paymentInFlight=false;paymentRecoveryRequired=true;updateControls();setStatus("Sandbox payment error: "+error.message+". Re-authenticate to check for an incomplete payment.");}
     }
    );
-  }catch(error){setStatus(error instanceof Error?error.message:"Could not start sandbox payment.");pay.disabled=false;}
+  }catch(error){paymentInFlight=false;updateControls();setStatus(error instanceof Error?error.message:"Could not start sandbox payment.");}
  });
  return panel;
 }
