@@ -27,3 +27,13 @@ test("rejects JSON endpoints with an incorrect content type",async()=>{const {se
 test("rejects oversized request bodies before processing credentials",async()=>{const {server}=fixture();await withServer(server,async base=>{const r=await fetch(base+"/api/auth/verify",{method:"POST",headers:{...headers},body:JSON.stringify({padding:"x".repeat(17000)})});assert.equal(r.status,413);});});
 test("rejects a mismatched payment identifier returned by Pi",async()=>{const {server}=fixture({paymentOverrides:{identifier:"different-payment"}});await withServer(server,async base=>{const r=await fetch(base+"/api/payments/approve",{method:"POST",headers,body:JSON.stringify({paymentId:PAYMENT_ID})});assert.equal(r.status,502);});});
 test("does not report an already-completed payment for a mismatched transaction id",async()=>{const {server}=fixture({paymentOverrides:{status:{developer_approved:true,transaction_verified:true,developer_completed:true}}});await withServer(server,async base=>{const r=await fetch(base+"/api/payments/complete",{method:"POST",headers,body:JSON.stringify({paymentId:PAYMENT_ID,txid:"b".repeat(64)})});assert.equal(r.status,409);});});
+
+test("treats an already-completed payment as idempotent only for the verified matching txid",async()=>{
+ const {server,calls}=fixture({paymentOverrides:{status:{developer_approved:true,transaction_verified:true,developer_completed:true}}});
+ await withServer(server,async base=>{
+  const r=await fetch(base+"/api/payments/complete",{method:"POST",headers,body:JSON.stringify({paymentId:PAYMENT_ID,txid:TXID})});
+  assert.equal(r.status,200);
+  assert.deepEqual(await r.json(),{completed:true,alreadyCompleted:true});
+  assert.equal(calls.some(x=>x.url.endsWith("/complete")),false);
+ });
+});
