@@ -46,8 +46,8 @@ test("Pi Sandbox lab initializes, checks features, authenticates and verifies wi
  await page.addInitScript(()=>{
   window.__piCalls=[];
   window.Pi={
-   init(options){window.__piCalls.push(["init",options]);},
-   async nativeFeaturesList(){return ["request_permission","inline_media"];},
+   async init(options){window.__piCalls.push(["init",options]);await new Promise(resolve=>setTimeout(resolve,75));window.__piInitFinished=true;},
+   async nativeFeaturesList(){if(!window.__piInitFinished)throw new Error("Pi.init has not settled");return ["request_permission","inline_media"];},
    async authenticate(scopes,onIncomplete){window.__piCalls.push(["auth",scopes]);return {accessToken:"fake-access-token-not-real-1234567890",user:{uid:"sandbox-uid",username:"sandbox-user"}};},
    createPayment(data,callbacks){window.__piCalls.push(["payment",data]);void callbacks.onReadyForServerApproval("test-payment-001").then(()=>callbacks.onReadyForServerCompletion("test-payment-001","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));}
   };
