@@ -100,7 +100,8 @@ export function createPiSandboxPanel():HTMLElement{
     if(incomplete.status.transaction_verified&&incomplete.transaction?.verified&&txid){
      try{
       backendUrl=safeEndpoint(backend.input.value);
-      await postJson(backendUrl,"/api/payments/complete",authResult.accessToken,{paymentId:incomplete.identifier,txid});
+      const recovered=await postJson(backendUrl,"/api/payments/complete",authResult.accessToken,{paymentId:incomplete.identifier,txid});
+      if(recovered.completed!==true)throw new Error("Backend did not confirm incomplete payment completion.");
       pendingIncomplete=undefined;paymentRecoveryRequired=false;
       setStatus("Previously incomplete Sandbox payment was verified and completed by your backend.");
       log("Incomplete payment recovery succeeded. You may run another Sandbox test.");
