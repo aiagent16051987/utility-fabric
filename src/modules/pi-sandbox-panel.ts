@@ -89,6 +89,8 @@ export function createPiSandboxPanel():HTMLElement{
   try{
    authResult=await sdk.authenticate(["username","payments"],payment=>{
     pendingIncomplete=payment;
+    paymentRecoveryRequired=true;
+    updateControls();
     setStatus("An incomplete Pi payment was reported. It must be reconciled before another payment.");
     log("Incomplete payment detected:\nID: "+payment.identifier+"\nTransaction verified: "+String(payment.status.transaction_verified)+"\nDeveloper completed: "+String(payment.status.developer_completed));
    });
