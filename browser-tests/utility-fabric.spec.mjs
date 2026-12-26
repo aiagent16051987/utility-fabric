@@ -98,3 +98,31 @@ test("Pi Sandbox payment remains disabled when backend identity does not match t
  await expect(page.locator(".pi-sandbox-panel")).toContainText("Backend identity does not match the authenticated Pi account.");
  await expect(page.getByRole("button",{name:"Run 0.001 Test Pi payment"})).toBeDisabled();
 });
+
+test("late incomplete-payment callback blocks a newly enabled payment",async({page})=>{
+ await page.addInitScript(()=>{
+  window.Pi={
+   async init(){},
+   async nativeFeaturesList(){return [];},
+   async authenticate(scopes,onIncomplete){window.__triggerIncomplete=onIncomplete;return {accessToken:"fake-access-token-not-real-1234567890",user:{uid:"sandbox-uid",username:"sandbox-user"}};},
+   createPayment(){throw new Error("Payment must be blocked after incomplete payment discovery.");}
+  };
+ });
+ await page.route("https://backend.example/**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({verified:true,uid:"sandbox-uid",username:"sandbox-user"})}));
+ await page.goto("/");
+ await page.getByLabel("Your backend base URL").fill("https://backend.example");
+ await page.getByRole("button",{name:"Load & initialize Pi Sandbox SDK"}).click();
+ await page.getByRole("button",{name:"Authenticate / recover incomplete payment"}).click();
+ await page.getByRole("button",{name:"Verify identity with backend"}).click();
+ await expect(page.getByRole("button",{name:"Run 0.001 Test Pi payment"})).toBeEnabled();
+ await page.evaluate(()=>{
+  window.__triggerIncomplete({
+   identifier:"late-incomplete-payment",user_uid:"sandbox-uid",amount:0.001,memo:"test",metadata:{},
+   direction:"user_to_app",network:"Pi Testnet",
+   status:{developer_approved:false,transaction_verified:false,developer_completed:false,cancelled:false,user_cancelled:false},
+   transaction:null
+  });
+ });
+ await expect(page.getByRole("button",{name:"Run 0.001 Test Pi payment"})).toBeDisabled();
+ await expect(page.locator(".pi-sandbox-panel")).toContainText("incomplete Pi payment");
+});
