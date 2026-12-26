@@ -68,6 +68,7 @@ test("Pi Sandbox lab initializes, checks features, authenticates and verifies wi
  await page.getByRole("button",{name:"Authenticate / recover incomplete payment"}).click();
  await expect(page.locator(".pi-lab-output")).toContainText("sandbox-user");
  await expect(page.locator(".pi-lab-output")).not.toContainText("fake-access-token");
+ await expect(page.getByRole("button",{name:"Run 0.001 Test Pi payment"})).toBeDisabled();
  await page.getByRole("button",{name:"Verify identity with backend"}).click();
  await expect(page.locator(".pi-lab-output")).toContainText("Server-verified UID: sandbox-uid");
  await page.getByRole("button",{name:"Run 0.001 Test Pi payment"}).click();
@@ -83,4 +84,17 @@ test("local AI semantic discovery is opt-in and does not fetch a model at page l
  await expect(page.getByRole("button",{name:"Load local AI model"})).toBeVisible();
  expect(modelRequests).toHaveLength(0);
  await expect(page.locator(".local-ai-panel")).toContainText("No generative chatbot, paid API or server inference");
+});
+
+test("Pi Sandbox payment remains disabled when backend identity does not match the authenticated account",async({page})=>{
+ await page.addInitScript(()=>{window.Pi={async init(){},async nativeFeaturesList(){return [];},async authenticate(){return {accessToken:"fake-access-token-not-real-1234567890",user:{uid:"expected-uid",username:"sandbox-user"}};},createPayment(){throw new Error("Payment must not start before identity verification.");}};});
+ await page.route("https://backend.example/**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({verified:true,uid:"different-uid"})}));
+ await page.goto("/");
+ await page.getByLabel("Your backend base URL").fill("https://backend.example");
+ await page.getByRole("button",{name:"Load & initialize Pi Sandbox SDK"}).click();
+ await page.getByRole("button",{name:"Authenticate / recover incomplete payment"}).click();
+ await expect(page.getByRole("button",{name:"Run 0.001 Test Pi payment"})).toBeDisabled();
+ await page.getByRole("button",{name:"Verify identity with backend"}).click();
+ await expect(page.locator(".pi-sandbox-panel")).toContainText("Backend identity does not match the authenticated Pi account.");
+ await expect(page.getByRole("button",{name:"Run 0.001 Test Pi payment"})).toBeDisabled();
 });
