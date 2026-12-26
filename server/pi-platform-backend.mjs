@@ -7,7 +7,7 @@ const TEST_AMOUNT=0.001;
 const TEST_MEMO="Utility Fabric Sandbox integration test";
 const PAYMENT_ID=/^[A-Za-z0-9_-]{1,128}$/;
 function json(res,status,payload){res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"});res.end(JSON.stringify(payload));}
-async function readBody(req){let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>MAX_BODY)throw Object.assign(new Error("Request body too large."),{status:413});chunks.push(chunk);}if(!chunks.length)return{};if(!String(req.headers["content-type"]??"").toLowerCase().includes("application/json"))throw Object.assign(new Error("Content-Type must be application/json."),{status:415});try{return JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{throw Object.assign(new Error("Invalid JSON body."),{status:400});}}
+async function readBody(req){let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>MAX_BODY)throw Object.assign(new Error("Request body too large."),{status:413});chunks.push(chunk);}if(!chunks.length)return{};if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers["content-type"]??"")))throw Object.assign(new Error("Content-Type must be application/json."),{status:415});try{return JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{throw Object.assign(new Error("Invalid JSON body."),{status:400});}}
 function bearer(req){const value=String(req.headers.authorization??"");const match=/^Bearer ([A-Za-z0-9._~+\\/-]{20,4096}={0,2})$/.exec(value);if(!match)throw Object.assign(new Error("A valid Pi access token is required."),{status:401});return match[1];}
 export function createPiPlatformBackend({apiKey,allowedOrigin,fetchImpl=fetch,apiBase=PI_API_BASE}={}){
  if(!apiKey||typeof apiKey!=="string")throw new Error("PI_API_KEY is required.");
@@ -16,7 +16,7 @@ export function createPiPlatformBackend({apiKey,allowedOrigin,fetchImpl=fetch,ap
  const recent=new Map();
  async function pi(path,method="GET",body){const response=await fetchImpl(apiBase+path,{method,headers:{"Authorization":"Key "+apiKey,"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:"error",signal:AbortSignal.timeout(12000)});const data=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error("Pi Platform API rejected the request ("+response.status+")."),{status:response.status>=400&&response.status<500?response.status:502});return data;}
  async function verifiedUser(token){const response=await fetchImpl(apiBase+"/me",{headers:{Authorization:"Bearer "+token},redirect:"error",signal:AbortSignal.timeout(12000)});const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.uid!=="string")throw Object.assign(new Error("Pi access token could not be verified by the Platform API."),{status:401});return data;}
- async function ownedTestPayment(paymentId,uid){if(!PAYMENT_ID.test(paymentId))throw Object.assign(new Error("Invalid payment identifier."),{status:400});const payment=await pi("/payments/"+encodeURIComponent(paymentId));if(payment.user_uid!==uid||payment.direction!=="user_to_app")throw Object.assign(new Error("Payment does not belong to the authenticated user/app."),{status:403});if(payment.network!=="Pi Testnet"||payment.amount!==TEST_AMOUNT||payment.memo!==TEST_MEMO||payment.metadata?.utilityFabricSandboxTest!==true)throw Object.assign(new Error("Payment is not the expected Utility Fabric Testnet diagnostic payment."),{status:409});return payment;}
+ async function ownedTestPayment(paymentId,uid){if(!PAYMENT_ID.test(paymentId))throw Object.assign(new Error("Invalid payment identifier."),{status:400});const payment=await pi("/payments/"+encodeURIComponent(paymentId));if(payment.identifier!==paymentId)throw Object.assign(new Error("Pi returned a mismatched payment identifier."),{status:502});if(payment.user_uid!==uid||payment.direction!=="user_to_app")throw Object.assign(new Error("Payment does not belong to the authenticated user/app."),{status:403});if(payment.network!=="Pi Testnet"||payment.amount!==TEST_AMOUNT||payment.memo!==TEST_MEMO||payment.metadata?.utilityFabricSandboxTest!==true)throw Object.assign(new Error("Payment is not the expected Utility Fabric Testnet diagnostic payment."),{status:409});return payment;}
  const server=createServer(async(req,res)=>{
   const requestId=randomUUID();res.setHeader("X-Request-Id",requestId);
   const requestOrigin=req.headers.origin;
@@ -41,8 +41,8 @@ export function createPiPlatformBackend({apiKey,allowedOrigin,fetchImpl=fetch,ap
     const paymentId=String(body.paymentId??""),txid=String(body.txid??"");
     if(!/^[A-Fa-f0-9]{16,128}$/.test(txid))throw Object.assign(new Error("Invalid transaction identifier."),{status:400});
     const payment=await ownedTestPayment(paymentId,user.uid);
-    if(payment.status?.developer_completed===true){json(res,200,{completed:true,alreadyCompleted:true});return;}
     if(payment.status?.developer_approved!==true||payment.status?.transaction_verified!==true||payment.transaction?.txid!==txid||payment.transaction?.verified!==true)throw Object.assign(new Error("Pi has not verified this transaction; completion is blocked."),{status:409});
+    if(payment.status?.developer_completed===true){json(res,200,{completed:true,alreadyCompleted:true});return;}
     const result=await pi("/payments/"+encodeURIComponent(payment.identifier)+"/complete","POST",{txid});
     json(res,200,{completed:true,result});return;
    }
