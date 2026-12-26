@@ -41,8 +41,8 @@ export function createPiPlatformBackend({apiKey,allowedOrigin,fetchImpl=fetch,ap
     const paymentId=String(body.paymentId??""),txid=String(body.txid??"");
     if(!/^[A-Fa-f0-9]{16,128}$/.test(txid))throw Object.assign(new Error("Invalid transaction identifier."),{status:400});
     const payment=await ownedTestPayment(paymentId,user.uid);
-    if(payment.status?.developer_completed===true){json(res,200,{completed:true,alreadyCompleted:true});return;}
     if(payment.status?.developer_approved!==true||payment.status?.transaction_verified!==true||payment.transaction?.txid!==txid||payment.transaction?.verified!==true)throw Object.assign(new Error("Pi has not verified this transaction; completion is blocked."),{status:409});
+    if(payment.status?.developer_completed===true){json(res,200,{completed:true,alreadyCompleted:true});return;}
     const result=await pi("/payments/"+encodeURIComponent(payment.identifier)+"/complete","POST",{txid});
     json(res,200,{completed:true,result});return;
    }
