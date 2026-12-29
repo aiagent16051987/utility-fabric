@@ -71,10 +71,10 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
       const path = propertyPath(node.expression);
       calls.push({ path, node });
       const literals = collectStringLiterals(node.arguments);
-      if (literals.some(value => /https?:\\/\\/api\\.minepi\\.com\\/v2\\/me/i.test(value))) {
+      if (literals.some(value => value.toLowerCase().includes("https://api.minepi.com/v2/me"))) {
         endpoints.push({ kind: "pi-user-verification-endpoint", node });
       }
-      if (literals.some(value => /https?:\\/\\/api\\.minepi\\.com\\/v2\\/payments\\//i.test(value))) {
+      if (literals.some(value => value.toLowerCase().includes("https://api.minepi.com/v2/payments/"))) {
         endpoints.push({ kind: "pi-platform-payment-endpoint", node });
       }
       if (path === "window.open" || path === "location.assign" || path === "window.location.assign") {
@@ -89,7 +89,7 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
     }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
       const path = propertyPath(node.left);
-      if (/^(?:window\\.)?location(?:\\.href)?$/.test(path)) redirects.push(node);
+      if (path === "location.href" || path === "window.location.href") redirects.push(node);
     }
     ts.forEachChild(node, visit);
   }
