@@ -2,7 +2,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 const ROOT=process.argv[2]??"community-modules";
 const ID=/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/;
-const VERSION=/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/;
+const VERSION=/^(0|[1-9]\d*)\\.(0|[1-9]\d*)\\.(0|[1-9]\d*)$/;
 const TARGETS=new Set(["standard-web","pi-browser","solohost"]);
 const PERMISSIONS=new Set(["local-storage","clipboard-read","clipboard-write"]);
 const KEYS=["id","name","version","apiVersion","description","targets","permissions","networkAccess","entry"].sort();
