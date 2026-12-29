@@ -56,6 +56,10 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
   const secrets = [];
   const redirects = [];
   const endpoints = [];
+  const dynamicExecution = [];
+  const htmlSinks = [];
+  const networkCalls = [];
+  const credentialAssignments = [];
   const syntaxErrors = (sourceFile.parseDiagnostics ?? []).map(diagnostic => {
     const point = diagnostic.start ?? 0;
     const loc = sourceFile.getLineAndCharacterOfPosition(point);
@@ -80,6 +84,11 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
       if (path === "window.open" || path === "location.assign" || path === "window.location.assign") {
         redirects.push(node);
       }
+      if (path === "eval" || path === "Function" || path === "globalThis.eval") dynamicExecution.push(node);
+      if (path === "document.write" || path === "document.writeln") htmlSinks.push(node);
+      if (path === "fetch" || path === "XMLHttpRequest.open" || /^axios\.(?:get|post|put|patch|delete|request)$/.test(path)) networkCalls.push(node);
+      if ((path === "setTimeout" || path === "setInterval") && node.arguments[0] &&
+          (ts.isStringLiteralLike(node.arguments[0]) || ts.isNoSubstitutionTemplateLiteral(node.arguments[0]))) dynamicExecution.push(node);
     }
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       imports.push({ module: node.moduleSpecifier.text, node });
@@ -90,6 +99,9 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
       const path = propertyPath(node.left);
       if (path === "location.href" || path === "window.location.href") redirects.push(node);
+      if (/(?:^|\.)(?:innerHTML|outerHTML)$/.test(path) || path.endsWith(".srcdoc")) htmlSinks.push(node);
+      if (/(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|PASSWORD|CLIENT_SECRET)$/i.test(path) &&
+          (ts.isStringLiteralLike(node.right) || ts.isNoSubstitutionTemplateLiteral(node.right))) credentialAssignments.push(node);
     }
     ts.forEachChild(node, visit);
   }
@@ -137,6 +149,36 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
     modules: imports.map(item => item.module)
   });
   findings.push({
+    id: "dynamic-code-execution",
+    title: "Dynamic code execution",
+    status: dynamicExecution.length ? "review-required" : "observed",
+    detail: dynamicExecution.length ? "Dynamic code execution or string-based timer detected; inspect untrusted-input reachability." : "No supported dynamic-code execution construct was detected.",
+    evidence: dynamicExecution[0] ? evidenceFor(sourceFile, dynamicExecution[0]) : undefined
+  });
+  findings.push({
+    id: "html-injection-sinks",
+    title: "HTML injection sinks",
+    status: htmlSinks.length ? "review-required" : "observed",
+    detail: htmlSinks.length ? "HTML-writing sink detected; verify sanitization and trust of assigned content." : "No supported HTML-writing sink was detected.",
+    evidence: htmlSinks[0] ? evidenceFor(sourceFile, htmlSinks[0]) : undefined
+  });
+  findings.push({
+    id: "network-requests",
+    title: "Network request call sites",
+    status: networkCalls.length ? "review-required" : "not-applicable",
+    detail: networkCalls.length ? "Network call site found. Review destination allowlists, authentication, response validation and data minimization." : "No supported network request call site was detected.",
+    evidence: networkCalls[0] ? evidenceFor(sourceFile, networkCalls[0]) : undefined,
+    count: networkCalls.length
+  });
+  findings.push({
+    id: "hardcoded-credential-values",
+    title: "Potential hardcoded credential values",
+    status: credentialAssignments.length ? "review-required" : "observed",
+    detail: credentialAssignments.length ? "A credential-like identifier is assigned a string literal. Confirm it is not a real credential and rotate if exposed." : "No supported credential-like string assignment was detected; this is not comprehensive secret scanning.",
+    evidence: credentialAssignments[0] ? evidenceFor(sourceFile, credentialAssignments[0]) : undefined,
+    count: credentialAssignments.length
+  });
+  findings.push({
     id: "external-navigation",
     title: "External navigation constructs",
     status: redirects.length ? "review-required" : "observed",
@@ -154,7 +196,8 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
     limitations: [
       "Offline syntax-tree inspection only; no type checking, data-flow or taint analysis.",
       "Computed property names, dynamic imports, generated code and runtime behavior may not be fully represented.",
-      "No dependency vulnerability scan, secret entropy scan, network request, or Pi policy certification is performed.",
+      "No dependency vulnerability scan, comprehensive secret entropy scan, or Pi policy certification is performed.",
+      "Network call-site detection is heuristic and does not establish request destinations or data exfiltration.",
       "Findings require human review and independent runtime tests."
     ]
   };
