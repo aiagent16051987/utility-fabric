@@ -7,6 +7,7 @@ Free, modular utility infrastructure for Pi developers and the wider web. Utilit
 - **Utility Shelf:** discover and use first-party utilities.
 - **Integration SDK:** typed host integration; the host explicitly imports and executes bundled code.
 - **Module Registry:** versioned metadata and compatibility checks. Registry entries are not executable code.
+- **Module Workspace:** local add, enable, disable and remove preferences for known catalogue entries. Workspace preferences do not fetch or execute remote code and do not grant permissions.
 - **Trust & Compatibility:** deny-by-default permissions, evidence-aware release states and technical assessment.
 - **Pi App Passport:** offline source-pattern preflight for common Pi integration risks.
 - **Pi Sandbox Lab:** opt-in official Pi SDK v2 Sandbox diagnostics plus a self-hosted reference backend.
@@ -34,6 +35,10 @@ The Pi Sandbox Lab loads the official SDK only after user action, initializes SD
 The zero-dependency Node reference backend is in `server/pi-platform-backend.mjs`. It verifies access tokens with Pi `/me`, keeps `PI_API_KEY` server-side, validates ownership and Testnet payment metadata, and completes only Pi-verified transactions. It is a sandbox diagnostic, not a production commerce backend; it has no order ledger, fulfillment, refunds or Mainnet support. Remote use requires HTTPS and a configured Pi Testnet app. See [backend setup](server/README.md) and [Pi integration research](docs/pi-app-passport.md).
 
 **Manual Pi prerequisite:** the owner must register a separate Testnet app in Pi Developer Portal, configure its Development URL and authorize the Sandbox in Pi Utilities. Repository CI cannot perform those account-level actions or prove a live Sandbox transaction.
+
+## Module lifecycle and publishing
+
+The v0.1.0 workspace manages local selection preferences for modules already present in the catalogue. Community publishing is contribution-based through GitHub pull requests and human review; GitHub Pages does not expose a public write API. A catalogue listing never causes remote code execution. See [module lifecycle and publishing](docs/module-lifecycle-and-publishing.md) and [secure runtime boundaries](docs/secure-runtime-boundaries.md).
 
 ## Security and trust boundaries
 
