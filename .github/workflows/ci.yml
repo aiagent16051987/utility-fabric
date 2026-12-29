@@ -28,7 +28,9 @@ jobs:
         run: npm run test:server
       - name: Pi Passport AST inspection tests
         run: npm run test:passport-ast
-      - name: Pi Passport cross-file consistency tests\n        run: npm run test:passport-consistency\n      - name: Typecheck and production build
+      - name: Pi Passport cross-file consistency tests
+        run: npm run test:passport-consistency
+      - name: Typecheck and production build
         run: npm run build
       - name: Install ephemeral browser test runner
         run: npm install --no-save --package-lock=false @playwright/test
