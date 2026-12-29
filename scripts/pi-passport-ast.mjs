@@ -1,0 +1,161 @@
+import ts from "typescript";
+
+const MAX_SOURCE_LENGTH = 200_000;
+const MAX_FILENAME_LENGTH = 240;
+
+function locationOf(sourceFile, node) {
+  const point = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
+  return { line: point.line + 1, column: point.character + 1 };
+}
+
+function evidenceFor(sourceFile, node) {
+  const { line, column } = locationOf(sourceFile, node);
+  const text = node.getText(sourceFile).replace(/\s+/g, " ").slice(0, 220);
+  return { line, column, text };
+}
+
+function propertyPath(node) {
+  if (ts.isIdentifier(node)) return node.text;
+  if (ts.isPropertyAccessExpression(node)) {
+    const left = propertyPath(node.expression);
+    return left ? left + "." + node.name.text : node.name.text;
+  }
+  if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
+    const left = propertyPath(node.expression);
+    return left ? left + "." + node.argumentExpression.text : node.argumentExpression.text;
+  }
+  return "";
+}
+
+function collectStringLiterals(node, output = []) {
+  if (ts.isStringLiteralLike(node) || ts.isNoSubstitutionTemplateLiteral(node)) output.push(node.text);
+  node.forEachChild(child => collectStringLiterals(child, output));
+  return output;
+}
+
+/**
+ * Syntax-aware, offline inspection. Findings describe source constructs only;
+ * they do not establish runtime behavior, security, or Pi policy compliance.
+ */
+export function analyzePiSource(source, fileName = "submitted.ts") {
+  if (typeof source !== "string") throw new TypeError("Source must be text.");
+  if (source.length > MAX_SOURCE_LENGTH) throw new RangeError("Source exceeds 200,000 characters.");
+  if (typeof fileName !== "string" || !fileName.trim() || fileName.length > MAX_FILENAME_LENGTH) {
+    throw new TypeError("File name must be non-empty text of at most 240 characters.");
+  }
+
+  const extension = fileName.toLowerCase();
+  const scriptKind = extension.endsWith(".tsx") ? ts.ScriptKind.TSX
+    : extension.endsWith(".jsx") ? ts.ScriptKind.JSX
+    : extension.endsWith(".js") || extension.endsWith(".mjs") || extension.endsWith(".cjs") ? ts.ScriptKind.JS
+    : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, scriptKind);
+  const findings = [];
+  const calls = [];
+  const imports = [];
+  const secrets = [];
+  const redirects = [];
+  const endpoints = [];
+  const syntaxErrors = (sourceFile.parseDiagnostics ?? []).map(diagnostic => {
+    const point = diagnostic.start ?? 0;
+    const loc = sourceFile.getLineAndCharacterOfPosition(point);
+    return {
+      message: ts.flattenDiagnosticMessageText(diagnostic.messageText, " "),
+      line: loc.line + 1,
+      column: loc.character + 1
+    };
+  });
+
+  function visit(node) {
+    if (ts.isCallExpression(node)) {
+      const path = propertyPath(node.expression);
+      calls.push({ path, node });
+      const literals = collectStringLiterals(node.arguments);
+      if (literals.some(value => /https?:\\/\\/api\\.minepi\\.com\\/v2\\/me/i.test(value))) {
+        endpoints.push({ kind: "pi-user-verification-endpoint", node });
+      }
+      if (literals.some(value => /https?:\\/\\/api\\.minepi\\.com\\/v2\\/payments\\//i.test(value))) {
+        endpoints.push({ kind: "pi-platform-payment-endpoint", node });
+      }
+      if (path === "window.open" || path === "location.assign" || path === "window.location.assign") {
+        redirects.push(node);
+      }
+    }
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      imports.push({ module: node.moduleSpecifier.text, node });
+    }
+    if (ts.isIdentifier(node) && /^(?:PI|SERVER)_API_KEY$|^(?:pi|server)ApiKey$/i.test(node.text)) {
+      secrets.push(node);
+    }
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+      const path = propertyPath(node.left);
+      if (/^(?:window\\.)?location(?:\\.href)?$/.test(path)) redirects.push(node);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(sourceFile);
+
+  const callFinding = (id, title, path, detail) => {
+    const match = calls.find(item => item.path === path);
+    findings.push({
+      id, title, status: match ? "observed" : "missing",
+      detail, evidence: match ? evidenceFor(sourceFile, match.node) : undefined
+    });
+  };
+
+  findings.push({
+    id: "syntax-validity",
+    title: "JavaScript / TypeScript syntax",
+    status: syntaxErrors.length ? "missing" : "observed",
+    detail: syntaxErrors.length ? "Parser reported syntax diagnostics; resolve them before relying on other findings." : "No parser syntax diagnostics were found. Type checking and runtime execution were not performed.",
+    evidence: syntaxErrors[0] ? { line: syntaxErrors[0].line, column: syntaxErrors[0].column, text: syntaxErrors[0].message } : undefined,
+    diagnostics: syntaxErrors
+  });
+  callFinding("sdk-initialized", "Pi SDK initialization call", "Pi.init", "AST call-expression match; initialization order and success are not verified.");
+  callFinding("pi-auth", "Pi authentication call", "Pi.authenticate", "AST call-expression match; backend token verification is assessed separately.");
+  callFinding("pi-payment", "Pi payment creation call", "Pi.createPayment", "AST call-expression match; callbacks and payment settlement are not verified.");
+  findings.push({
+    id: "pi-endpoints",
+    title: "Pi Platform endpoint references",
+    status: endpoints.length ? "observed" : "review-required",
+    detail: endpoints.length ? "Pi Platform endpoint string literals were found inside call expressions; request semantics and response validation are not verified." : "No recognized Pi Platform endpoint literal was found in call arguments; inspect wrappers and computed URLs.",
+    evidence: endpoints[0] ? evidenceFor(sourceFile, endpoints[0].node) : undefined,
+    endpointKinds: [...new Set(endpoints.map(item => item.kind))]
+  });
+  findings.push({
+    id: "server-key-identifiers",
+    title: "Potential server-key identifiers",
+    status: secrets.length ? "review-required" : "observed",
+    detail: secrets.length ? "Potential server-key identifier found. Inspect scope and rotate any credential exposed to clients." : "No matching common key identifier was found; this is not secret scanning.",
+    evidence: secrets[0] ? evidenceFor(sourceFile, secrets[0]) : undefined
+  });
+  findings.push({
+    id: "imports",
+    title: "Static imports",
+    status: imports.length ? "observed" : "not-applicable",
+    detail: imports.length ? "Static import declarations were enumerated. Dependency resolution and package integrity were not checked." : "No static import declarations were found.",
+    modules: imports.map(item => item.module)
+  });
+  findings.push({
+    id: "external-navigation",
+    title: "External navigation constructs",
+    status: redirects.length ? "review-required" : "observed",
+    detail: redirects.length ? "Navigation or location assignment construct detected; inspect destination validation and user intent." : "No supported navigation construct was detected; computed navigation may be missed.",
+    evidence: redirects[0] ? evidenceFor(sourceFile, redirects[0]) : undefined
+  });
+
+  return {
+    analyzer: "Utility Fabric Pi Passport AST Inspector",
+    analyzerVersion: "0.1.0",
+    fileName,
+    sourceLength: source.length,
+    syntaxValid: syntaxErrors.length === 0,
+    findings,
+    limitations: [
+      "Offline syntax-tree inspection only; no type checking, data-flow or taint analysis.",
+      "Computed property names, dynamic imports, generated code and runtime behavior may not be fully represented.",
+      "No dependency vulnerability scan, secret entropy scan, network request, or Pi policy certification is performed.",
+      "Findings require human review and independent runtime tests."
+    ]
+  };
+}
