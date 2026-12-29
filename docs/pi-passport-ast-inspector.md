@@ -24,3 +24,13 @@ Import `analyzePiSource(source, fileName?)` from `scripts/pi-passport-ast.mjs` i
 This is syntax-aware inspection, not a security scanner or Pi approval mechanism. It does not perform type checking, control-flow analysis, taint tracking, full secret scanning, dependency resolution, runtime testing, or proof that a backend endpoint is actually called. Computed URLs, dynamic imports, wrappers and generated code can evade these heuristics. A human reviewer must inspect the full application and run independent tests.
 
 The 200,000-character source limit bounds parser resource use. The analyzer is deliberately kept in Node-side tooling so the TypeScript compiler is not added to the browser bundle.
+
+## Offline CLI
+
+Inspect one or more local source files without uploading their contents:
+
+```bash
+npm run passport:inspect -- ./src/main.ts ./server/index.mjs
+```
+
+The command prints a JSON report to standard output. It returns exit code 1 when any file has parser errors or cannot be read, and exit code 2 when no file paths are supplied. Reports contain source excerpts as evidence, so treat output as potentially sensitive and do not publish it without review.
