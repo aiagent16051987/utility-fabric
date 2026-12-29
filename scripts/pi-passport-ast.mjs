@@ -70,7 +70,7 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
     if (ts.isCallExpression(node)) {
       const path = propertyPath(node.expression);
       calls.push({ path, node });
-      const literals = collectStringLiterals(node.arguments);
+      const literals = node.arguments.flatMap(argument => collectStringLiterals(argument));
       if (literals.some(value => value.toLowerCase().includes("https://api.minepi.com/v2/me"))) {
         endpoints.push({ kind: "pi-user-verification-endpoint", node });
       }
