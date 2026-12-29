@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
     "test:server": "node --test server-tests/*.test.mjs",
-    "test:passport-ast": "node --test scripts-tests/pi-passport-ast.test.mjs"
+    "test:passport-ast": "node --test scripts-tests/pi-passport-ast.test.mjs",
+    "passport:inspect": "node scripts/pi-passport-cli.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
