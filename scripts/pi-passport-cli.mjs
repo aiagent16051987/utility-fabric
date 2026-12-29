@@ -23,6 +23,6 @@ if (!files.length) {
       failed = true;
     }
   }
-  process.stdout.write(JSON.stringify({ reports }, null, 2) + "\\n");
+  process.stdout.write(JSON.stringify({ reports }, null, 2) + "\n");
   if (failed) process.exitCode = 1;
 }
