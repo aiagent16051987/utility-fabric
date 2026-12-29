@@ -102,3 +102,5 @@ Official references:
 - https://developers.minepi.com/docs/api-reference/SdkReference
 - https://developers.minepi.com/docs/accept-payment/Payments
 - https://developers.minepi.com/docs/api-reference/PlatformAPI
+
+The shared input validator is invoked at both public assessment entry points (`auditPiApp` and `createPiAppPassport`) so limits are enforced before scanning and digest generation.
