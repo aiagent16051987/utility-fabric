@@ -58,3 +58,37 @@ test("supports TSX parser mode", () => {
   const report = analyzePiSource("const App = () => <div />;", "App.tsx");
   assert.equal(report.syntaxValid, true);
 });
+
+test("flags dynamic code execution and HTML injection sinks", () => {
+  const report = analyzePiSource(`
+    eval(userInput);
+    setTimeout("runUntrusted()", 100);
+    element.innerHTML = userInput;
+    document.write(userInput);
+  `);
+  const status = id => report.findings.find(item => item.id === id)?.status;
+  assert.equal(status("dynamic-code-execution"), "review-required");
+  assert.equal(status("html-injection-sinks"), "review-required");
+});
+
+test("enumerates network calls and flags literal credential assignments", () => {
+  const report = analyzePiSource(`
+    const PI_API_KEY = "replace-me";
+    fetch("/api/profile");
+    axios.post("/api/payment", payload);
+  `);
+  const get = id => report.findings.find(item => item.id === id);
+  assert.equal(get("network-requests")?.status, "review-required");
+  assert.equal(get("network-requests")?.count, 2);
+  assert.equal(get("hardcoded-credential-values")?.status, "review-required");
+});
+
+test("does not flag inert examples inside comments or strings as executable sinks", () => {
+  const report = analyzePiSource(`// eval(userInput); element.innerHTML = value;
+    const sample = "fetch('/outside')";
+  `);
+  const status = id => report.findings.find(item => item.id === id)?.status;
+  assert.equal(status("dynamic-code-execution"), "observed");
+  assert.equal(status("html-injection-sinks"), "observed");
+  assert.equal(status("network-requests"), "not-applicable");
+});
