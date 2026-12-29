@@ -92,6 +92,11 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
           (ts.isStringLiteralLike(node.arguments[0]) || ts.isNoSubstitutionTemplateLiteral(node.arguments[0]))) dynamicExecution.push(node);
     }
     if (ts.isNewExpression(node) && propertyPath(node.expression) === "Function") dynamicExecution.push(node);
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) &&
+        /(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|PASSWORD|CLIENT_SECRET)$/i.test(node.name.text) &&
+        node.initializer && (ts.isStringLiteralLike(node.initializer) || ts.isNoSubstitutionTemplateLiteral(node.initializer))) {
+      credentialAssignments.push(node);
+    }
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       imports.push({ module: node.moduleSpecifier.text, node });
     }
