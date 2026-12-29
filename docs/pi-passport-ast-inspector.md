@@ -17,7 +17,7 @@ Import `analyzePiSource(source, fileName?)` from `scripts/pi-passport-ast.mjs` i
 - Pi Platform `/v2/me` and `/v2/payments/` URL literals in call arguments.
 - Common server-key identifier names.
 - Static import declarations.
-- Common external navigation assignments and calls.
+- Common external navigation assignments and calls.\n- Dynamic-code execution (`eval`, `Function`, string-based timers).\n- HTML-writing sinks (`innerHTML`, `outerHTML`, `srcdoc`, `document.write`).\n- Common network request call sites and credential-like string assignments.
 
 ## Trust boundary and limitations
 
