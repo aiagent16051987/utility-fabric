@@ -84,12 +84,14 @@ export function analyzePiSource(source, fileName = "submitted.ts") {
       if (path === "window.open" || path === "location.assign" || path === "window.location.assign") {
         redirects.push(node);
       }
-      if (path === "eval" || path === "Function" || path === "globalThis.eval") dynamicExecution.push(node);
+      if (path === "eval" || path === "Function" || path === "globalThis.eval" || path === "window.eval") dynamicExecution.push(node);
+      if (node.expression.kind === ts.SyntaxKind.ImportKeyword) dynamicExecution.push(node);
       if (path === "document.write" || path === "document.writeln") htmlSinks.push(node);
       if (path === "fetch" || path === "XMLHttpRequest.open" || /^axios\.(?:get|post|put|patch|delete|request)$/.test(path)) networkCalls.push(node);
       if ((path === "setTimeout" || path === "setInterval") && node.arguments[0] &&
           (ts.isStringLiteralLike(node.arguments[0]) || ts.isNoSubstitutionTemplateLiteral(node.arguments[0]))) dynamicExecution.push(node);
     }
+    if (ts.isNewExpression(node) && propertyPath(node.expression) === "Function") dynamicExecution.push(node);
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       imports.push({ module: node.moduleSpecifier.text, node });
     }
