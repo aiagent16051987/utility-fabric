@@ -43,7 +43,8 @@ describe("host integration SDK",()=>{
   const host=new HostRuntime(r,{permissions:new Set(["local-storage"]),storage});host.registerBundled(probe);
   await expect(host.execute(manifest.id,{})).resolves.toEqual({hasStorage:true});
  });
-\n it("enforces declared host permissions",async()=>{const m={...smartForms,manifest:{...smartFormsManifest,permissions:["local-storage" as const]}};const r=new ModuleRegistry(policy);r.register({manifest:m.manifest,status:"automated-checks-passed"});const host=new HostRuntime(r,{permissions:new Set()});host.registerBundled(m);await expect(host.execute(m.manifest.id,{fields:[],values:{}})).rejects.toThrow(/permission denied/i);});
+
+ it("enforces declared host permissions",async()=>{const m={...smartForms,manifest:{...smartFormsManifest,permissions:["local-storage" as const]}};const r=new ModuleRegistry(policy);r.register({manifest:m.manifest,status:"automated-checks-passed"});const host=new HostRuntime(r,{permissions:new Set()});host.registerBundled(m);await expect(host.execute(m.manifest.id,{fields:[],values:{}})).rejects.toThrow(/permission denied/i);});
 });
 describe("Smart Forms",()=>{
  it("reports missing required values",async()=>{const r=await smartForms.execute({fields:[{name:"email",label:"Email",required:true,type:"email"}],values:{email:""}},{grantedPermissions:new Set()});expect(r.valid).toBe(false);expect(r.errors.email).toBe("This field is required.");});
