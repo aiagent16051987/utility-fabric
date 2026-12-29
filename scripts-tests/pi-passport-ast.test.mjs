@@ -62,6 +62,8 @@ test("supports TSX parser mode", () => {
 test("flags dynamic code execution and HTML injection sinks", () => {
   const report = analyzePiSource(`
     eval(userInput);
+    const generated = new Function("return 1");
+    import("./late-module.js");
     setTimeout("runUntrusted()", 100);
     element.innerHTML = userInput;
     document.write(userInput);
