@@ -1,0 +1,65 @@
+name: Community module submission
+description: Propose a reusable Utility Fabric module for maintainer review
+title: "[Module submission]: "
+labels: ["module-submission", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submitting this form does not publish or execute your module. Maintainers review source, manifest, permissions, evidence and compatibility before any catalogue inclusion.
+  - type: input
+    id: module_id
+    attributes:
+      label: Module ID
+      description: Reverse-domain style identifier, for example org.example.converter
+      placeholder: org.example.converter
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: Source repository and immutable commit
+      description: Link the source repository and exact commit SHA reviewed.
+    validations:
+      required: true
+  - type: input
+    id: manifest
+    attributes:
+      label: Manifest path
+      placeholder: module/manifest.json
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: User problem and module behaviour
+      description: Explain the user value, inputs, outputs and failure modes.
+    validations:
+      required: true
+  - type: textarea
+    id: permissions
+    attributes:
+      label: Permissions and data flows
+      description: Explain each requested permission, data read/written, network dependency and any third-party service.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Validation evidence
+      description: Include test commands, results, supported targets, known limitations and reproducible evidence.
+    validations:
+      required: true
+  - type: checkboxes
+    id: attestations
+    attributes:
+      label: Submitter attestations
+      options:
+        - label: I have authority to submit this code and identified third-party dependencies.
+          required: true
+        - label: I have not included secrets, credentials, personal data or private keys.
+          required: true
+        - label: I understand submission is not approval, certification or automatic publication.
+          required: true
+        - label: I understand modules are not treated as hostile-code sandboxed.
+          required: true
