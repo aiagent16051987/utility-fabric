@@ -21,6 +21,7 @@ function evidenceLine(source:string, pattern:RegExp):string|undefined { const li
 function finding(id:string,title:string,status:FindingStatus,severity:FindingSeverity,detail:string,evidence?:string):PassportFinding { return evidence?{id,title,status,severity,detail,evidence}:{id,title,status,severity,detail}; }
 /** Offline source-pattern assessment. An observed pattern never proves secure runtime behavior. */
 export function auditPiApp(input:PiAppAuditInput):PassportFinding[] {
+ validatePiAppAuditInput(input);
  const frontend=input.frontendSource, backend=input.backendSource, findings:PassportFinding[]=[];
  let validUrl=false;
  try { const url=new URL(input.appUrl); validUrl=url.protocol==="https:"; if(url.hostname.toLowerCase().startsWith("pi")) findings.push(finding("branding-domain","Pi trademark / domain review","review-required","medium","Hostname begins with 'pi'. Confirm Pi trademark and listing compliance.")); else findings.push(finding("branding-domain","Pi trademark / domain review","review-required","info","No hostname-prefix warning detected. This is not trademark clearance.")); } catch {}
@@ -73,6 +74,8 @@ export function auditPiApp(input:PiAppAuditInput):PassportFinding[] {
  return findings;
 }
 export async function createPiAppPassport(input:PiAppAuditInput,generatedAt=new Date().toISOString()):Promise<PiAppPassport> {
+ validatePiAppAuditInput(input);
+ if(typeof generatedAt!=="string"||!Number.isFinite(Date.parse(generatedAt))) throw new TypeError("generatedAt must be a valid date-time string.");
  const findings=auditPiApp(input);
  const counts={observed:findings.filter(x=>x.status==="observed").length,missing:findings.filter(x=>x.status==="missing").length,reviewRequired:findings.filter(x=>x.status==="review-required").length,notApplicable:findings.filter(x=>x.status==="not-applicable").length};
  const assessment:PiAppPassport["assessment"]=counts.missing>0?"needs-attention":counts.reviewRequired>0?"review-recommended":"signals-observed";
