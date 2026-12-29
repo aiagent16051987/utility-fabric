@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
-    "test:server": "node --test server-tests/*.test.mjs"
+    "test:server": "node --test server-tests/*.test.mjs",
+    "test:community-modules": "node --test scripts-tests/community-modules.test.mjs",
+    "validate:community-modules": "node scripts/validate-community-modules.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
