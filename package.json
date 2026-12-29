@@ -12,11 +12,12 @@
     "test:e2e": "npm run build && playwright test",
     "test:server": "node --test server-tests/*.test.mjs",
     "test:passport-ast": "node --test scripts-tests/pi-passport-ast.test.mjs",
-    "passport:inspect": "node scripts/pi-passport-cli.mjs"
+    "passport:inspect": "node scripts/pi-passport-cli.mjs",
+    "test:passport-consistency": "node --test scripts-tests/pi-passport-consistency.test.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
     "vite": "8.4.5",
     "vitest": "5.1.2"
   }
-}
+}\n
