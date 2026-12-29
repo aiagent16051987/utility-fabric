@@ -3,6 +3,19 @@ export type FindingSeverity = "critical" | "high" | "medium" | "info";
 export interface PiAppAuditInput { appName:string; appUrl:string; privacyPolicyUrl:string; transactionPolicy:"pi-only"|"mixed"|"not-applicable"; frontendSource:string; backendSource:string; }
 export interface PassportFinding { id:string; title:string; status:FindingStatus; severity:FindingSeverity; detail:string; evidence?:string; }
 export interface PiAppPassport { schemaVersion:"1.0"; tool:"Utility Fabric Pi App Passport"; appName:string; appUrl:string; generatedAt:string; assessment:"needs-attention"|"review-recommended"|"signals-observed"; counts:{observed:number;missing:number;reviewRequired:number;notApplicable:number}; findings:PassportFinding[]; limitations:string[]; digestSha256:string; }
+export const PI_PASSPORT_LIMITS = Object.freeze({ appName:120, url:2048, source:200_000 });
+
+/** Reject malformed or excessively large inputs before running source-pattern checks. */
+export function validatePiAppAuditInput(input:PiAppAuditInput):void {
+ if(!input || typeof input!=="object") throw new TypeError("Assessment input must be an object.");
+ for(const [field,value] of [["appName",input.appName],["appUrl",input.appUrl],["privacyPolicyUrl",input.privacyPolicyUrl],["frontendSource",input.frontendSource],["backendSource",input.backendSource]] as const) {
+  if(typeof value!=="string") throw new TypeError(field+" must be text.");
+ }
+ if(input.appName.length>PI_PASSPORT_LIMITS.appName) throw new RangeError("Application name exceeds 120 characters.");
+ if(input.appUrl.length>PI_PASSPORT_LIMITS.url||input.privacyPolicyUrl.length>PI_PASSPORT_LIMITS.url) throw new RangeError("A URL field exceeds 2048 characters.");
+ if(input.frontendSource.length>PI_PASSPORT_LIMITS.source||input.backendSource.length>PI_PASSPORT_LIMITS.source) throw new RangeError("Each source field is limited to 200,000 characters.");
+ if(!["pi-only","mixed","not-applicable"].includes(input.transactionPolicy)) throw new TypeError("Transaction policy is not supported.");
+}
 function has(source:string, pattern:RegExp):boolean { return pattern.test(source); }
 function evidenceLine(source:string, pattern:RegExp):string|undefined { const lines=source.split(/\r?\n/); const index=lines.findIndex(line=>pattern.test(line)); return index<0?undefined:"Line "+(index+1)+": "+lines[index]!.trim().slice(0,220); }
 function finding(id:string,title:string,status:FindingStatus,severity:FindingSeverity,detail:string,evidence?:string):PassportFinding { return evidence?{id,title,status,severity,detail,evidence}:{id,title,status,severity,detail}; }
