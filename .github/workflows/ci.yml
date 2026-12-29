@@ -24,6 +24,10 @@ jobs:
         run: npm audit --audit-level=high
       - name: Unit tests
         run: npm test
+      - name: Community module admission tests
+        run: npm run test:community-modules
+      - name: Validate community module packages
+        run: npm run validate:community-modules
       - name: Pi backend security contract tests
         run: npm run test:server
       - name: Typecheck and production build
