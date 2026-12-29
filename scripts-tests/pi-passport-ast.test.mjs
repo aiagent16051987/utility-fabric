@@ -10,7 +10,7 @@ test("recognizes Pi calls using syntax nodes, not comments or string contents", 
     Pi.authenticate(["username"]);
     Pi.createPayment({ amount: 1 });
   `);
-  const status = id => report.find(item => item.id === id)?.status;
+  const status = id => report.findings.find(item => item.id === id)?.status;
   assert.equal(status("syntax-validity"), "observed");
   assert.equal(status("sdk-initialized"), "observed");
   assert.equal(status("pi-auth"), "observed");
@@ -19,13 +19,13 @@ test("recognizes Pi calls using syntax nodes, not comments or string contents", 
 
 test("does not treat comments or strings as executable calls", () => {
   const report = analyzePiSource('// Pi.init()\nconst sample = "Pi.authenticate()";');
-  assert.equal(report.find(item => item.id === "sdk-initialized")?.status, "missing");
-  assert.equal(report.find(item => item.id === "pi-auth")?.status, "missing");
+  assert.equal(report.findings.find(item => item.id === "sdk-initialized")?.status, "missing");
+  assert.equal(report.findings.find(item => item.id === "pi-auth")?.status, "missing");
 });
 
 test("reports syntax diagnostics with line and column", () => {
   const report = analyzePiSource("function broken( {");
-  const finding = report.find(item => item.id === "syntax-validity");
+  const finding = report.findings.find(item => item.id === "syntax-validity");
   assert.equal(finding?.status, "missing");
   assert.ok(finding?.diagnostics?.length);
   assert.ok(finding.diagnostics[0].line >= 1);
@@ -37,16 +37,16 @@ test("enumerates import declarations and Pi endpoint literals", () => {
     fetch("https://api.minepi.com/v2/me");
     fetch("https://api.minepi.com/v2/payments/123/approve");
   `);
-  assert.deepEqual(report.find(item => item.id === "imports")?.modules, ["sample-package"]);
-  assert.deepEqual(report.find(item => item.id === "pi-endpoints")?.endpointKinds, [
+  assert.deepEqual(report.findings.find(item => item.id === "imports")?.modules, ["sample-package"]);
+  assert.deepEqual(report.findings.find(item => item.id === "pi-endpoints")?.endpointKinds, [
     "pi-user-verification-endpoint", "pi-platform-payment-endpoint"
   ]);
 });
 
 test("flags key identifiers and navigation assignments", () => {
   const report = analyzePiSource("const PI_API_KEY = 'x'; window.location.href = 'https://outside.example';");
-  assert.equal(report.find(item => item.id === "server-key-identifiers")?.status, "review-required");
-  assert.equal(report.find(item => item.id === "external-navigation")?.status, "review-required");
+  assert.equal(report.findings.find(item => item.id === "server-key-identifiers")?.status, "review-required");
+  assert.equal(report.findings.find(item => item.id === "external-navigation")?.status, "review-required");
 });
 
 test("enforces source and filename bounds", () => {
