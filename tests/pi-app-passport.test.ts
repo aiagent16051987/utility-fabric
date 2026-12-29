@@ -14,4 +14,11 @@ describe("Pi App Passport static assessment",()=>{
  it("does not treat local app routes as proof of Pi Platform payment calls",()=>{const r=auditPiApp({...base,frontendSource:base.frontendSource+"\\nPi.createPayment(data, callbacks);",backendSource:"POST /api/payments/:id/approve\\nPOST /api/payments/:id/complete"});expect(r.find(x=>x.id==="payment-approve")?.status).toBe("missing");expect(r.find(x=>x.id==="payment-complete")?.status).toBe("missing");});
  it("recognizes Pi helper packages but requires manual generated-code review",()=>{const r=auditPiApp({...base,frontendSource:'import { usePiPurchase } from "pi-sdk-react";',backendSource:'import "pi-sdk-nextjs";'});expect(r.find(x=>x.id==="payment-helper-package")?.status).toBe("review-required");expect(r.find(x=>x.id==="payment-approve")?.status).toBe("review-required");});
 
+
+ it("rejects oversized source before scanning",()=>{expect(()=>auditPiApp({...base,frontendSource:"x".repeat(200_001)})).toThrow(/200,000 characters/);});
+ it("rejects oversized metadata and malformed field types",()=>{expect(()=>auditPiApp({...base,appName:"x".repeat(121)})).toThrow(/120 characters/);expect(()=>auditPiApp({...base,frontendSource:null as unknown as string})).toThrow(/must be text/);});
+ it("rejects unsupported transaction policy values",()=>{expect(()=>auditPiApp({...base,transactionPolicy:"unknown" as PiAppAuditInput["transactionPolicy"]})).toThrow(/not supported/);});
+ it("rejects invalid passport timestamps before digesting",async()=>{await expect(createPiAppPassport(base,"not-a-date")).rejects.toThrow(/valid date-time/);});
+ it("accepts the documented maximum source size",()=>{expect(()=>auditPiApp({...base,frontendSource:"x".repeat(200_000)})).not.toThrow();});
+
 });
