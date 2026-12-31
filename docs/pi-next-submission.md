@@ -64,7 +64,7 @@ Use the [timed demo video script](pi-next-demo-script.md) when recording. It inc
 1. 0:00–0:20 — problem and Utility Fabric overview.
 2. 0:20–1:15 — run Smart Forms, create an Evidence Packager hash, and show the module registry.
 3. 1:15–1:55 — discover a compatible module and demonstrate explicit permission controls.
-4. 1:55–2:25 — demonstrate the real Pi Sign-in flow and verified identity (only after the owner has configured and tested the Client ID in Pi Browser).
+4. 1:55–2:25 — demonstrate Pi SDK Mainnet authentication in the SoloHost app, and optionally Pi Sign-in in a standard browser (only after both real flows have been configured and tested).
 5. 2:25–2:45 — explain local-first privacy and that the optional payment diagnostic is Testnet-only, not a live payment product.
 6. 2:45–3:00 — show the SoloHost route if it has been installed successfully, then summarize the utility for Pi developers and Node operators.
 
