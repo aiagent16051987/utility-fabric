@@ -73,6 +73,18 @@ GitHub Actions deploys GitHub Pages after a successful CI run on `main`; the dep
 
 Live frontend: https://aiagent16051987.github.io/utility-fabric/
 
+## Pi Next / SoloHost package
+
+Utility Fabric includes a SoloHost packaging route for Pi Next. The image is built from this repository with the root `Dockerfile` and served by Nginx on container port 8080. The SoloHost package is in `solohost/`:
+
+- `solohost/docker-compose.yml` — installs the public GHCR image on loopback port 18080.
+- `solohost/config_options.yml` — no API keys or credentials are required for core functionality.
+- `public/privacy.html` — public privacy policy.
+
+After the changes are merged to `main`, GitHub Actions publishes `ghcr.io/aiagent16051987/utility-fabric:0.1.0` and a commit-specific image tag. GHCR visibility may need to be changed to Public in GitHub Packages before SoloHost can pull the image. Then validate the package with Pi's hosted SoloHost validator and install it through Pi Desktop. A successful CI build alone does not prove the SoloHost install works.
+
+See [Pi Next submission package](docs/pi-next-submission.md).
+
 ## Version and license
 
 Public version remains `v0.1.0` pending explicit launch approval. MIT license; see [LICENSE](LICENSE).
