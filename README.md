@@ -27,17 +27,19 @@ The optional **On-device Semantic Discovery** panel uses a real neural sentence-
 
 This is AI/ML inference, **not** a generative LLM, chatbot, code generator or engineering validator. The first model/runtime download is approximately 23 MB plus assets. Model loading is opt-in; query text is embedded locally and is not sent to an inference API. The feature is English-first and may be slow or unsupported on low-memory Pi Browser devices. Core utilities work without it. See [local AI architecture](docs/local-ai.md).
 
-## Pi Sign-in, Pi App Passport and Sandbox
+## Pi authentication, Pi App Passport and Sandbox
 
-The Pi Sign-in panel uses Pi's documented OAuth implicit flow. It validates the returned state, calls the official Pi Platform `/v2/me` endpoint, displays the app-specific UID and username, and discards the short-lived access token after verification. Setup requires a Pi Developer Portal OAuth Client ID, a verified app domain and the exact redirect URI shown in the UI. The feature does not create a backend session or persist identity data. See [Pi Sign-in setup](docs/pi-next-submission.md).
+The default Pi Browser panel initializes the official Pi SDK v2 with `sandbox:false` and requests only the `username` scope. In the SoloHost image, the short-lived access token is sent to the same-origin Node endpoint `POST /api/auth/verify`, which verifies it with Pi Platform `GET /v2/me` and returns only the UID and username. The token is never persisted, and no application session or privileged server action is created. On static GitHub Pages, the panel falls back to direct Pi `/me` identity verification for display only.
+
+For standard browsers and PiNet visitors, the separate **Pi Sign-in** panel uses Pi's documented OAuth implicit flow, validates one-time state, clears the callback fragment and verifies identity through the official Pi Platform API. It requests only username and does not persist the access token. Public browsing does not require authentication.
 
 The Pi App Passport performs local static source-pattern assessment and exports a JSON evidence record with a SHA-256 digest. It is not Pi approval, a security certification, AST analysis or proof of runtime behavior.
 
 The optional Pi Sandbox Lab is hidden unless the URL includes `?sandbox=1`; it loads the official SDK only after user action, initializes SDK v2 with `sandbox: true`, checks native features, requests explicit authentication consent and can run a fixed 0.001 Test Pi diagnostic payment through a developer-operated backend. It has **no Mainnet payment mode**.
 
-The zero-dependency Node reference backend is in `server/pi-platform-backend.mjs`. It verifies access tokens with Pi `/me`, keeps `PI_API_KEY` server-side, validates ownership and Testnet payment metadata, and completes only Pi-verified transactions. It is a sandbox diagnostic, not a production commerce backend; it has no order ledger, fulfillment, refunds or Mainnet support. Remote use requires HTTPS and a configured Pi Testnet app. See [backend setup](server/README.md) and [Pi integration research](docs/pi-app-passport.md).
+The SoloHost image bundles a zero-dependency Node server that serves the static frontend and verifies Pi Mainnet identity tokens locally. The separate reference backend in `server/pi-platform-backend.mjs` is still a Testnet-only payment diagnostic; it keeps `PI_API_KEY` server-side and has no order ledger, fulfillment, refunds or Mainnet payment support. See [backend setup](server/README.md) and [Pi integration research](docs/pi-app-passport.md).
 
-**Manual Pi prerequisite:** the owner must register a separate Testnet app in Pi Developer Portal, configure its Development URL and authorize the Sandbox in Pi Utilities. Repository CI cannot perform those account-level actions or prove a live Sandbox transaction.
+**Manual Pi prerequisite:** the owner must register/configure the Pi app in Developer Portal and test authentication in Pi Browser. Repository CI cannot perform account-level setup, Pi KYC, PiNet listing or a live Pi account consent flow.
 
 ## Module lifecycle and publishing
 
@@ -72,7 +74,7 @@ npm run dev
 
 ## Deployment
 
-GitHub Actions deploys GitHub Pages after a successful CI run on `main`; the deployment workflow can also be dispatched manually. GitHub Pages hosts the static frontend. A separate workflow builds and publishes the SoloHost image to GHCR after changes reach `main`. The optional Pi Sandbox reference backend must be run separately by the developer and must never be deployed as static browser code.
+GitHub Actions deploys GitHub Pages after a successful CI run on `main`; the deployment workflow can also be dispatched manually. GitHub Pages hosts the static frontend. A separate workflow builds and publishes the SoloHost image to GHCR after changes reach `main`. The SoloHost image includes its own local identity-verification endpoint; the separate Testnet payment diagnostic backend must be run independently and must never be deployed as static browser code.
 
 Live frontend: https://aiagent16051987.github.io/utility-fabric/
 
