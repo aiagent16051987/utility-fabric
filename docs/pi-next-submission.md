@@ -12,21 +12,24 @@
 
 ## Pi authentication
 
-The app provides two user-controlled Pi identity paths. Inside Pi Browser, the Pi SDK panel initializes SDK v2 with `sandbox:false`, calls `Pi.authenticate(["username"])`, and compares the SDK UID with the official Pi Platform `GET /v2/me` response. For standard browsers/PiNet visitors, the Pi Sign-in panel uses the documented OAuth implicit flow, validates one-time `state`, clears the callback fragment, and calls the same identity endpoint. Both flows request only username and discard the short-lived access token after verification. The app remains browsable without sign-in. The current identity check is client-side and display-only: there are no privileged server actions or server session, so do not describe it as server-side authorization.
+The app provides two user-controlled Pi identity paths. Inside Pi Browser, the default panel initializes Pi SDK v2 with `sandbox:false` and calls `Pi.authenticate(["username"])`. In the SoloHost image, the short-lived access token is sent to the bundled same-origin Node endpoint `POST /api/auth/verify`, which verifies it with Pi Platform `GET /v2/me` and returns only UID/username. The token is not stored and no app session is created. On static GitHub Pages, the panel falls back to a client-side identity comparison for display only.
 
-Before live use, the owner must register a Pi app in Developer Portal, verify the app domain, enable Pi Sign-in, copy the public OAuth Client ID, and register the exact redirect URI displayed by the app. Pi Sign-in's domain verification requires a `validation-key.txt` file at the verified domain root. Confirm that the Developer Portal accepts the GitHub Pages project URL/domain arrangement; if it requires root-domain hosting, the owner must provide a verified root/custom domain before this integration can be activated. No client secret is used or requested.
+For standard browsers/PiNet visitors, the separate Pi Sign-in panel uses the documented OAuth implicit flow, validates one-time `state`, clears the callback fragment, and calls the official Pi identity endpoint. Both flows request only username. The app remains browsable without sign-in.
+
+Before live use, the owner must register/configure the Pi app in Developer Portal, complete any required KYC, enable Pi Sign-in, verify the app domain, copy the public OAuth Client ID, and register the exact redirect URI displayed by the app. Pi Sign-in domain verification requires a `validation-key.txt` file at the verified domain root. Confirm that the Developer Portal accepts the GitHub Pages project URL/domain arrangement; if it requires root-domain hosting, the owner must provide a verified root/custom domain before OAuth can be activated. No client secret is used or requested.
 
 ## Submission route
 
-**Primary route: Mainnet Pi App** using the existing GitHub Pages frontend, Pi Sign-in, and PiNet-compatible public browsing. The core app is static and free; it does not need a paid server or a payment backend. The owner must register the app in Pi Developer Portal, set the production URL, complete domain verification, enable Pi Sign-in, and complete Pi's Ecosystem listing requirements. The PiNet URL is issued only after the relevant listing and domain checks.
-
-**Additional route: SoloHost.** This repository also includes a Docker image build and a SoloHost package, allowing the app to be distributed to Pi Desktop users. SoloHost installs an already-published public Docker image; it does not build from source.
+**Primary route: SoloHost app.** This is the best fit for Utility Fabric's local-first design: the package runs the frontend and Pi identity verification API on the installer's own computer, so no paid backend or centrally hosted server is required. The owner publishes the public image and submits the resulting SoloHost App ID in Pi Next.
 
 - Compose: `solohost/docker-compose.yml`
 - Install form: `solohost/config_options.yml`
 - Image: `ghcr.io/aiagent16051987/utility-fabric:0.1.0`
 - Container listens on port 8080; SoloHost maps it to loopback host port 18080.
+- The local verification API calls only the official Pi Platform `/v2/me` endpoint. It does not store access tokens, user profiles or sessions.
 - No install-time API keys, wallet secrets, or paid service credentials are required for the core workspace.
+
+**Secondary route: Mainnet Ecosystem app.** The static GitHub Pages version can be used as a public preview and has Pi Sign-in. A full Mainnet Ecosystem listing additionally requires Pi's Mainnet listing checks and an approved PiNet URL. Do not claim this route is complete until the Pi Developer Portal approves it.
 
 ## Pi Next official requirements to complete
 
@@ -43,7 +46,7 @@ Pi Next's published submission checklist says every app must integrate with PiNe
 
 ## Privacy
 
-The public privacy policy is served at `/privacy.html`. It describes browser-local processing, optional third-party model asset downloads, Pi Sign-in identity verification and the optional user-configured Pi Sandbox backend.
+The public privacy policy is served at `/privacy.html`. It describes browser-local processing, optional third-party model asset downloads, Pi SDK Mainnet identity verification in the SoloHost image, Pi Sign-in OAuth and the optional user-configured Pi Sandbox backend.
 
 ## Honest product boundaries
 
