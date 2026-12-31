@@ -33,7 +33,7 @@ The Pi Sign-in panel uses Pi's documented OAuth implicit flow. It validates the 
 
 The Pi App Passport performs local static source-pattern assessment and exports a JSON evidence record with a SHA-256 digest. It is not Pi approval, a security certification, AST analysis or proof of runtime behavior.
 
-The Pi Sandbox Lab loads the official SDK only after user action, initializes SDK v2 with `sandbox: true`, checks native features, requests explicit authentication consent and can run a fixed 0.001 Test Pi diagnostic payment through a developer-operated backend. It has **no Mainnet payment mode**.
+The optional Pi Sandbox Lab is hidden unless the URL includes `?sandbox=1`; it loads the official SDK only after user action, initializes SDK v2 with `sandbox: true`, checks native features, requests explicit authentication consent and can run a fixed 0.001 Test Pi diagnostic payment through a developer-operated backend. It has **no Mainnet payment mode**.
 
 The zero-dependency Node reference backend is in `server/pi-platform-backend.mjs`. It verifies access tokens with Pi `/me`, keeps `PI_API_KEY` server-side, validates ownership and Testnet payment metadata, and completes only Pi-verified transactions. It is a sandbox diagnostic, not a production commerce backend; it has no order ledger, fulfillment, refunds or Mainnet support. Remote use requires HTTPS and a configured Pi Testnet app. See [backend setup](server/README.md) and [Pi integration research](docs/pi-app-passport.md).
 
