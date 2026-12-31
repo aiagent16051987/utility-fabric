@@ -32,6 +32,8 @@ jobs:
         run: npm run test:server
       - name: Typecheck and production build
         run: npm run build
+      - name: Build SoloHost container image
+        run: docker build --tag utility-fabric:ci .
       - name: Install ephemeral browser test runner
         run: npm install --no-save --package-lock=false @playwright/test
       - name: Install Chromium
