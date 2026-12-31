@@ -50,10 +50,7 @@ export function createPiSignInPanel(): HTMLElement {
   panel.append(clientLabel, redirectLabel, controls, status, identityCard,
     el("p", "fine", "Setup required once: verify your app domain, enable Pi Sign-in, copy its public OAuth Client ID, and register the exact redirect URI shown above. The Client ID is public; never enter a wallet passphrase or private key."));
 
-  let identity: PiIdentity | undefined;
-
   const showIdentity = (value: PiIdentity) => {
-    identity = value;
     identityCard.replaceChildren();
     identityCard.append(
       el("strong", undefined, "Pi identity verified"),
@@ -97,7 +94,6 @@ export function createPiSignInPanel(): HTMLElement {
   });
 
   signOut.addEventListener("click", () => {
-    identity = undefined;
     identityCard.replaceChildren();
     identityCard.hidden = true;
     signIn.disabled = false;
