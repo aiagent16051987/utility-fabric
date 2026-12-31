@@ -12,7 +12,8 @@
     "test:e2e": "npm run build && playwright test",
     "test:server": "node --test server-tests/*.test.mjs",
     "test:community-modules": "node --test scripts-tests/community-modules.test.mjs",
-    "validate:community-modules": "node scripts/validate-community-modules.mjs"
+    "validate:community-modules": "node scripts/validate-community-modules.mjs",
+    "validate:solohost": "node scripts/validate-solohost-package.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
