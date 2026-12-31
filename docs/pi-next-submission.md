@@ -16,7 +16,7 @@ The app provides two user-controlled Pi identity paths. Inside Pi Browser, the d
 
 For standard browsers/PiNet visitors, the separate Pi Sign-in panel uses the documented OAuth implicit flow, validates one-time `state`, clears the callback fragment, and calls the official Pi identity endpoint. Both flows request only username. The app remains browsable without sign-in.
 
-Before live use, the owner must register/configure the Pi app in Developer Portal, complete any required KYC, enable Pi Sign-in, verify the app domain, copy the public OAuth Client ID, and register the exact redirect URI displayed by the app. Pi Sign-in domain verification requires a `validation-key.txt` file at the verified domain root. Confirm that the Developer Portal accepts the GitHub Pages project URL/domain arrangement; if it requires root-domain hosting, the owner must provide a verified root/custom domain before OAuth can be activated. No client secret is used or requested.
+Before live use, the owner must register/configure the Pi app in Developer Portal, complete any account verification requested by the Developer Portal, enable Pi Sign-in, verify the app domain, copy the public OAuth Client ID, and register the exact redirect URI displayed by the app. Pi Sign-in domain verification requires a `validation-key.txt` file at the verified domain root. Confirm that the Developer Portal accepts the GitHub Pages project URL/domain arrangement; if it requires root-domain hosting, the owner must provide a verified root/custom domain before OAuth can be activated. No client secret is used or requested.
 
 ## Submission route
 
