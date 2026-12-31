@@ -10,6 +10,7 @@ Free, modular utility infrastructure for Pi developers and the wider web. Utilit
 - **Module Workspace:** local add, enable, disable and remove preferences for known catalogue entries. Workspace preferences do not fetch or execute remote code and do not grant permissions.
 - **Trust & Compatibility:** deny-by-default permissions, evidence-aware release states and technical assessment.
 - **Pi App Passport:** offline source-pattern preflight for common Pi integration risks.
+- **Pi Sign-in:** optional Pi OAuth sign-in with CSRF state validation and identity lookup through the official Pi Platform API; access tokens are not persisted.
 - **Pi Sandbox Lab:** opt-in official Pi SDK v2 Sandbox diagnostics plus a self-hosted reference backend.
 - **Local AI:** optional sentence-embedding inference for semantic module discovery.
 
@@ -26,7 +27,9 @@ The optional **On-device Semantic Discovery** panel uses a real neural sentence-
 
 This is AI/ML inference, **not** a generative LLM, chatbot, code generator or engineering validator. The first model/runtime download is approximately 23 MB plus assets. Model loading is opt-in; query text is embedded locally and is not sent to an inference API. The feature is English-first and may be slow or unsupported on low-memory Pi Browser devices. Core utilities work without it. See [local AI architecture](docs/local-ai.md).
 
-## Pi App Passport and Sandbox
+## Pi Sign-in, Pi App Passport and Sandbox
+
+The Pi Sign-in panel uses Pi's documented OAuth implicit flow. It validates the returned state, calls the official Pi Platform `/v2/me` endpoint, displays the app-specific UID and username, and discards the short-lived access token after verification. Setup requires a Pi Developer Portal OAuth Client ID, a verified app domain and the exact redirect URI shown in the UI. The feature does not create a backend session or persist identity data. See [Pi Sign-in setup](docs/pi-next-submission.md).
 
 The Pi App Passport performs local static source-pattern assessment and exports a JSON evidence record with a SHA-256 digest. It is not Pi approval, a security certification, AST analysis or proof of runtime behavior.
 
@@ -69,7 +72,7 @@ npm run dev
 
 ## Deployment
 
-GitHub Actions deploys GitHub Pages after a successful CI run on `main`; the deployment workflow can also be dispatched manually. GitHub Pages hosts only the static frontend. The Pi reference backend must be run separately by the developer and must never be deployed as static browser code.
+GitHub Actions deploys GitHub Pages after a successful CI run on `main`; the deployment workflow can also be dispatched manually. GitHub Pages hosts the static frontend. A separate workflow builds and publishes the SoloHost image to GHCR after changes reach `main`. The optional Pi Sandbox reference backend must be run separately by the developer and must never be deployed as static browser code.
 
 Live frontend: https://aiagent16051987.github.io/utility-fabric/
 
