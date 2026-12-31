@@ -54,7 +54,7 @@ test("Pi Browser defaults to Mainnet SDK auth and verifies the identity",async({
  await expect(page.locator('script[src="https://sdk.minepi.com/pi-sdk.js"]')).toHaveCount(0);
  await page.getByRole("button",{name:"Authenticate in Pi Browser"}).click();
  await expect(page.locator(".pi-mainnet-auth-panel .pi-identity-card")).toContainText("mainnet-user");
- await expect(page.locator(".pi-signin-panel")).toContainText("same-origin server verification succeeded");
+ await expect(page.locator(".pi-mainnet-auth-panel")).toContainText("same-origin server verification succeeded");
  const initOptions=await page.evaluate(()=>window.__piMainnetOptions);
  const scopes=await page.evaluate(()=>window.__piMainnetScopes);
  expect(initOptions).toEqual({version:"2.0",sandbox:false});
