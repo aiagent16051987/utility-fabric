@@ -1,5 +1,5 @@
 import { initializePiMainnet, type PiAuthResult, type PiSdk } from "../core/pi-sdk-bridge";
-import { verifyPiIdentity, type PiIdentity } from "../core/pi-sign-in";
+import { verifyPiIdentityWithAppBackend, type PiIdentity } from "../core/pi-sign-in";
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -27,7 +27,7 @@ export function createPiMainnetAuthPanel(): HTMLElement {
   const identityCard = el("div", "pi-identity-card");
   identityCard.hidden = true;
   panel.append(controls, status, identityCard,
-    el("p", "fine", "This verifies identity for display in the current browser session only. It does not authorize server-side actions or create a server session. Use the optional Pi Sign-in panel for standard browsers/PiNet visitors."));
+    el("p", "fine", "On SoloHost, the bundled local backend verifies the access token with Pi Platform. On static GitHub Pages, the app falls back to a client-side identity check for display only. Neither flow creates a user account or stores the access token. Use the Pi Sign-in panel for standard browsers/PiNet visitors."));
 
   let sdk: PiSdk | undefined;
 
@@ -45,7 +45,8 @@ export function createPiMainnetAuthPanel(): HTMLElement {
       sdk = await initializePiMainnet();
       status.textContent = "Pi SDK initialized with sandbox:false. Waiting for your explicit authentication consent…";
       const auth: PiAuthResult = await sdk.authenticate(["username"], () => undefined);
-      const verified: PiIdentity = await verifyPiIdentity(auth.accessToken);
+      const verification = await verifyPiIdentityWithAppBackend(auth.accessToken);
+      const verified: PiIdentity = verification.identity;
       if (verified.uid !== auth.user.uid) {
         throw new Error("Pi SDK identity does not match the identity returned by Pi Platform /me.");
       }
@@ -57,7 +58,9 @@ export function createPiMainnetAuthPanel(): HTMLElement {
       identityCard.hidden = false;
       signIn.disabled = true;
       signOut.disabled = false;
-      status.textContent = "Pi SDK Mainnet authentication and Pi Platform identity check succeeded. The access token was discarded.";
+      status.textContent = verification.serverVerified
+        ? "Pi SDK Mainnet authentication and same-origin server verification succeeded. The access token was discarded."
+        : "Pi SDK identity matched Pi Platform /me in this browser. No server session is created on the static Pages deployment; the access token was discarded.";
     } catch (error) {
       clearIdentity();
       status.textContent = error instanceof Error ? error.message : "Pi authentication failed.";
