@@ -36,8 +36,33 @@ test("smart form validation and evidence hashing work",async({page})=>{
  await expect(page.locator("pre.result")).toContainText("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 });
 
-test("Pi Sandbox lab does not load the SDK until explicit user action",async({page})=>{
+test("Pi Browser defaults to Mainnet SDK auth and verifies the identity",async({page})=>{
+ await page.addInitScript(()=>{
+  window.__piMainnetOptions=null;
+  window.__piMainnetScopes=null;
+  window.Pi={
+   async init(options){window.__piMainnetOptions=options;},
+   async nativeFeaturesList(){return [];},
+   async authenticate(scopes){window.__piMainnetScopes=scopes;return {accessToken:"fake-mainnet-token-not-real-1234567890",user:{uid:"mainnet-uid",username:"mainnet-user"}};},
+   createPayment(){throw new Error("Mainnet payment is not part of this app.");}
+  };
+ });
+ await page.route("**/api/auth/verify",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({verified:true,uid:"mainnet-uid",username:"mainnet-user"})}));
  await page.goto("/");
+ await expect(page.getByRole("heading",{name:"Authenticate with Pi"})).toBeVisible();
+ await expect(page.locator(".pi-sandbox-panel")).toHaveCount(0);
+ await expect(page.locator('script[src="https://sdk.minepi.com/pi-sdk.js"]')).toHaveCount(0);
+ await page.getByRole("button",{name:"Authenticate in Pi Browser"}).click();
+ await expect(page.locator(".pi-identity-card")).toContainText("mainnet-user");
+ await expect(page.locator(".pi-signin-panel")).toContainText("same-origin server verification succeeded");
+ const initOptions=await page.evaluate(()=>window.__piMainnetOptions);
+ const scopes=await page.evaluate(()=>window.__piMainnetScopes);
+ expect(initOptions).toEqual({version:"2.0",sandbox:false});
+ expect(scopes).toEqual(["username"]);
+});
+
+test("Pi Sandbox lab does not load the SDK until explicit user action",async({page})=>{
+ await page.goto("/?sandbox=1");
  await expect(page.getByRole("heading",{name:"Pi Sandbox integration lab"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Load & initialize Pi Sandbox SDK"})).toBeEnabled();
  await expect(page.locator('script[src="https://sdk.minepi.com/pi-sdk.js"]')).toHaveCount(0);
@@ -59,7 +84,7 @@ test("Pi Sandbox lab initializes, checks features, authenticates and verifies wi
   if(url.pathname==="/api/payments/complete")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({completed:true})});
   return route.fulfill({status:404,contentType:"application/json",body:"{}"});
  });
- await page.goto("/");
+ await page.goto("/?sandbox=1");
  await page.getByLabel("Your backend base URL").fill("https://backend.example");
  await page.getByRole("button",{name:"Load & initialize Pi Sandbox SDK"}).click();
  await expect(page.locator(".pi-lab-output")).toContainText("Mode: Sandbox only");
@@ -79,7 +104,7 @@ test("Pi Sandbox lab initializes, checks features, authenticates and verifies wi
 test("local AI semantic discovery is opt-in and does not fetch a model at page load",async({page})=>{
  const modelRequests=[];
  page.on("request",request=>{if(request.url().includes("cdn.jsdelivr.net")||request.url().includes("huggingface.co"))modelRequests.push(request.url());});
- await page.goto("/");
+ await page.goto("/?sandbox=1");
  await expect(page.getByRole("heading",{name:"Find utilities by meaning, not exact keywords"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Load local AI model"})).toBeVisible();
  expect(modelRequests).toHaveLength(0);
@@ -89,7 +114,7 @@ test("local AI semantic discovery is opt-in and does not fetch a model at page l
 test("Pi Sandbox payment remains disabled when backend identity does not match the authenticated account",async({page})=>{
  await page.addInitScript(()=>{window.Pi={async init(){},async nativeFeaturesList(){return [];},async authenticate(){return {accessToken:"fake-access-token-not-real-1234567890",user:{uid:"expected-uid",username:"sandbox-user"}};},createPayment(){throw new Error("Payment must not start before identity verification.");}};});
  await page.route("https://backend.example/**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({verified:true,uid:"different-uid"})}));
- await page.goto("/");
+ await page.goto("/?sandbox=1");
  await page.getByLabel("Your backend base URL").fill("https://backend.example");
  await page.getByRole("button",{name:"Load & initialize Pi Sandbox SDK"}).click();
  await page.getByRole("button",{name:"Authenticate / recover incomplete payment"}).click();
@@ -109,7 +134,7 @@ test("late incomplete-payment callback blocks a newly enabled payment",async({pa
   };
  });
  await page.route("https://backend.example/**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({verified:true,uid:"sandbox-uid",username:"sandbox-user"})}));
- await page.goto("/");
+ await page.goto("/?sandbox=1");
  await page.getByLabel("Your backend base URL").fill("https://backend.example");
  await page.getByRole("button",{name:"Load & initialize Pi Sandbox SDK"}).click();
  await page.getByRole("button",{name:"Authenticate / recover incomplete payment"}).click();
