@@ -28,6 +28,8 @@ jobs:
         run: npm run test:community-modules
       - name: Validate community module packages
         run: npm run validate:community-modules
+      - name: Validate SoloHost package with official hosted validator
+        run: npm run validate:solohost
       - name: Pi backend security contract tests
         run: npm run test:server
       - name: Typecheck and production build
