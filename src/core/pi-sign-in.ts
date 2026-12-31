@@ -101,3 +101,39 @@ export async function verifyPiIdentity(accessToken: string, fetchImpl: PiFetch =
   }
   return { uid: data.uid, username: data.username };
 }
+
+export interface PiIdentityVerificationResult {
+  identity: PiIdentity;
+  serverVerified: boolean;
+}
+
+/**
+ * Prefer the same-origin SoloHost verifier. Static GitHub Pages has no backend,
+ * so it falls back to the official Pi /me endpoint for display-only identity.
+ */
+export async function verifyPiIdentityWithAppBackend(
+  accessToken: string,
+  fetchImpl: PiFetch = fetch as PiFetch
+): Promise<PiIdentityVerificationResult> {
+  const response = await fetchImpl("/api/auth/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ accessToken }),
+    credentials: "omit",
+    cache: "no-store",
+    redirect: "error"
+  });
+  if (response.status === 404 || response.status === 405) {
+    return { identity: await verifyPiIdentity(accessToken, fetchImpl), serverVerified: false };
+  }
+  const data = await response.json().catch(() => null) as Record<string, unknown> | null;
+  if (!response.ok || !data || data.verified !== true ||
+      typeof data.uid !== "string" || !data.uid.trim() ||
+      typeof data.username !== "string" || !data.username.trim()) {
+    throw new Error("The app backend could not verify this Pi identity.");
+  }
+  return {
+    identity: { uid: data.uid, username: data.username },
+    serverVerified: true
+  };
+}
