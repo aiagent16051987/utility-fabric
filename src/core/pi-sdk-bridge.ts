@@ -13,7 +13,7 @@ export interface PiPaymentCallbacks {
   onError:(error:Error,payment?:PiPaymentDTO)=>void;
 }
 export interface PiSdk {
-  init(options:{version:"2.0";sandbox:true}):void|Promise<void>;
+  init(options:{version:"2.0";sandbox:boolean}):void|Promise<void>;
   nativeFeaturesList():Promise<string[]>;
   authenticate(scopes:PiScope[],onIncompletePaymentFound:(payment:PiPaymentDTO)=>void):Promise<PiAuthResult>;
   createPayment(data:{amount:number;memo:string;metadata:Record<string,unknown>},callbacks:PiPaymentCallbacks):void;
@@ -23,6 +23,8 @@ const SDK_URL="https://sdk.minepi.com/pi-sdk.js";
 let sdkLoad:Promise<PiSdk>|undefined;
 let initialization:Promise<PiSdk>|undefined;
 let initialized=false;
+let initializedSandbox:boolean|undefined;
+let initializationSandbox:boolean|undefined;
 export function loadPiSdk(doc:Document=document,timeoutMs=15000):Promise<PiSdk>{
   const view=doc.defaultView;
   if(!view)return Promise.reject(new Error("Pi SDK requires a browser document with a window."));
@@ -42,17 +44,26 @@ export function loadPiSdk(doc:Document=document,timeoutMs=15000):Promise<PiSdk>{
   }).catch(error=>{sdkLoad=undefined;throw error;});
   return sdkLoad;
 }
-export async function initializePiSandbox():Promise<PiSdk>{
-  if(initialized)return loadPiSdk();
-  if(initialization)return initialization;
+export async function initializePiSdk(sandbox:boolean):Promise<PiSdk>{
+  if(initialized){
+    if(initializedSandbox!==sandbox)throw new Error("Pi SDK is already initialized for "+(initializedSandbox?"Testnet Sandbox":"Mainnet")+". Reload the page before changing network mode.");
+    return loadPiSdk();
+  }
+  if(initialization){
+    if(initializationSandbox!==sandbox)throw new Error("Pi SDK initialization is already in progress for another network mode.");
+    return initialization;
+  }
+  initializationSandbox=sandbox;
   initialization=(async()=>{
     const sdk=await loadPiSdk();
-    // Pi SDK initialization may be asynchronous in current SDK builds. Do not expose
-    // the SDK to callers until initialization has settled successfully.
-    await sdk.init({version:"2.0",sandbox:true});
+    await sdk.init({version:"2.0",sandbox});
     initialized=true;
+    initializedSandbox=sandbox;
     return sdk;
-  })().catch(error=>{initialization=undefined;throw error;});
+  })().catch(error=>{initialization=undefined;initializationSandbox=undefined;throw error;});
   return initialization;
 }
-export function isPiSandboxInitialized():boolean{return initialized;}
+export function initializePiSandbox():Promise<PiSdk>{return initializePiSdk(true);}
+export function initializePiMainnet():Promise<PiSdk>{return initializePiSdk(false);}
+export function isPiSandboxInitialized():boolean{return initialized&&initializedSandbox===true;}
+export function isPiMainnetInitialized():boolean{return initialized&&initializedSandbox===false;}

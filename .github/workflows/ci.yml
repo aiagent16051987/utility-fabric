@@ -24,10 +24,18 @@ jobs:
         run: npm audit --audit-level=high
       - name: Unit tests
         run: npm test
+      - name: Community module admission tests
+        run: npm run test:community-modules
+      - name: Validate community module packages
+        run: npm run validate:community-modules
+      - name: Validate SoloHost package with official hosted validator
+        run: npm run validate:solohost
       - name: Pi backend security contract tests
         run: npm run test:server
       - name: Typecheck and production build
         run: npm run build
+      - name: Build SoloHost container image
+        run: docker build --tag utility-fabric:ci .
       - name: Install ephemeral browser test runner
         run: npm install --no-save --package-lock=false @playwright/test
       - name: Install Chromium

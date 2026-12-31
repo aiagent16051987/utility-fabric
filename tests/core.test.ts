@@ -25,6 +25,25 @@ describe("host integration SDK",()=>{
  it("rejects a bundled module whose metadata is not registered",()=>{const r=new ModuleRegistry(policy);const host=new HostRuntime(r,{permissions:new Set()});expect(()=>host.registerBundled(smartForms)).toThrow(/must be registered/);});
  it("rejects bundled code whose permissions differ from registry metadata",()=>{const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"reviewed"});const host=new HostRuntime(r,{permissions:new Set(["local-storage"])});const altered={...smartForms,manifest:{...smartFormsManifest,permissions:["local-storage" as const]}};expect(()=>host.registerBundled(altered)).toThrow(/exactly match/);});
  it("does not expose mutable permission-set methods to module code",async()=>{const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"reviewed"});const probe:FabricModule<unknown,{addType:string}>={manifest:smartFormsManifest,execute(_input,context){return{addType:typeof (context.grantedPermissions as ReadonlySet<string>&{add?:unknown}).add};}};const host=new HostRuntime(r,{permissions:new Set(["local-storage"])});host.registerBundled(probe);await expect(host.execute(smartFormsManifest.id,{})).resolves.toEqual({addType:"undefined"});});
+
+ it("exposes only permissions declared by the module even when the host grants more",async()=>{
+  const r=new ModuleRegistry(policy);r.register({manifest:smartFormsManifest,status:"reviewed"});
+  let observed:string[]=[];
+  const probe:FabricModule<unknown,{permissions:string[];hasStorage:boolean}>={manifest:smartFormsManifest,execute(_input,context){observed=[...context.grantedPermissions];return{permissions:observed,hasStorage:!!context.storage};}};
+  const host=new HostRuntime(r,{permissions:new Set(["local-storage"]),storage:{get:()=>null,set:()=>{},remove:()=>{}}});
+  host.registerBundled(probe);
+  await expect(host.execute(smartFormsManifest.id,{})).resolves.toEqual({permissions:[],hasStorage:false});
+  expect(observed).toEqual([]);
+ });
+ it("provides storage only when local-storage is declared and granted",async()=>{
+  const manifest={...smartFormsManifest,permissions:["local-storage" as const]};
+  const r=new ModuleRegistry(policy);r.register({manifest,status:"reviewed"});
+  const probe:FabricModule<unknown,{hasStorage:boolean}>={manifest,execute(_input,context){return{hasStorage:!!context.storage};}};
+  const storage={get:()=>null,set:()=>{},remove:()=>{}};
+  const host=new HostRuntime(r,{permissions:new Set(["local-storage"]),storage});host.registerBundled(probe);
+  await expect(host.execute(manifest.id,{})).resolves.toEqual({hasStorage:true});
+ });
+
  it("enforces declared host permissions",async()=>{const m={...smartForms,manifest:{...smartFormsManifest,permissions:["local-storage" as const]}};const r=new ModuleRegistry(policy);r.register({manifest:m.manifest,status:"automated-checks-passed"});const host=new HostRuntime(r,{permissions:new Set()});host.registerBundled(m);await expect(host.execute(m.manifest.id,{fields:[],values:{}})).rejects.toThrow(/permission denied/i);});
 });
 describe("Smart Forms",()=>{
