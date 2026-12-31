@@ -55,6 +55,8 @@ The public privacy policy is served at `/privacy.html`. It describes browser-loc
 
 ## Three-minute demo outline
 
+Use the [timed demo video script](pi-next-demo-script.md) when recording. It includes explicit rules against showing unverified features or fabricated sign-in results.
+
 1. 0:00–0:20 — problem and Utility Fabric overview.
 2. 0:20–1:15 — run Smart Forms, create an Evidence Packager hash, and show the module registry.
 3. 1:15–1:55 — discover a compatible module and demonstrate explicit permission controls.
