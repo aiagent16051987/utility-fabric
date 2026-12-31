@@ -18,7 +18,9 @@ Before live use, the owner must register a Pi app in Developer Portal, verify th
 
 ## Submission route
 
-The current packaging work targets the **SoloHost app** route for Pi Next. This repository includes a static web image build and the two SoloHost package files. SoloHost installs an already-published public Docker image; it does not build from source.
+**Primary route: Mainnet Pi App** using the existing GitHub Pages frontend, Pi Sign-in, and PiNet-compatible public browsing. The core app is static and free; it does not need a paid server or a payment backend. The owner must register the app in Pi Developer Portal, set the production URL, complete domain verification, enable Pi Sign-in, and complete Pi's Ecosystem listing requirements. The PiNet URL is issued only after the relevant listing and domain checks.
+
+**Additional route: SoloHost.** This repository also includes a Docker image build and a SoloHost package, allowing the app to be distributed to Pi Desktop users. SoloHost installs an already-published public Docker image; it does not build from source.
 
 - Compose: `solohost/docker-compose.yml`
 - Install form: `solohost/config_options.yml`
@@ -66,11 +68,11 @@ Record the actual installed app and actual flows. Do not narrate unimplemented c
 
 - [ ] Main CI green on the final commit.
 - [ ] Public container image exists and can be pulled without credentials.
+- [ ] Mainnet app is registered and domain ownership is verified in Developer Portal.
 - [ ] Pi Sign-in Client ID and verified redirect URI are configured and tested in Pi Browser and an ordinary browser.
-- [ ] PiNet URL is issued by the Developer Portal or the SoloHost-specific submission requirement is confirmed in writing.
-- [ ] SoloHost hosted validator returns `Result: OK`.
-- [ ] Install through Pi Desktop and verify the App tab renders.
-- [ ] Check all interactive controls on the installed app.
+- [ ] Pi Ecosystem listing is approved and official PiNet URL is issued.
+- [ ] If using SoloHost, hosted validator returns `Result: OK`, the image is public, and the installed App tab renders.
+- [ ] Check all interactive controls in the chosen production route.
 - [ ] Capture genuine preview screenshots.
 - [ ] Record and publish the demo video (maximum 3 minutes).
 - [ ] Confirm team registration and final submission in Developer Web Console.
