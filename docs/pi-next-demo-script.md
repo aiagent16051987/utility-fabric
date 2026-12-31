@@ -34,12 +34,12 @@
 
 ### 1:40–2:15 — Pi integration
 
-**Screen:** Show the Pi Sign-in panel, exact redirect URI and the real Pi consent/verified identity flow.
+**Screen:** In Pi Browser, show the Mainnet Pi SDK authentication panel and complete a real consent/identity check. If recording the public browser view, also show the Pi Sign-in redirect URI and OAuth callback.
 
 **Narration:**  
-"Utility Fabric supports optional Pi Sign-in. The user stays free to browse the public tools, then explicitly chooses to authenticate. The app validates the OAuth state and checks the identity with Pi Platform. The short-lived access token is not stored by Utility Fabric."
+"Utility Fabric keeps the tools publicly browsable and asks for Pi identity only after the user chooses to sign in. Inside Pi Browser it uses the official Pi SDK in Mainnet mode and checks the returned identity with Pi Platform. Standard browser visitors can use Pi Sign-in. The short-lived access token is not stored by Utility Fabric."
 
-**Important:** Only use this narration after a real successful sign-in has been tested. Never fabricate a successful identity screen.
+**Important:** Only use this narration after the real Pi SDK flow has succeeded in Pi Browser and the OAuth flow has been tested where applicable. Never fabricate a successful identity screen.
 
 ### 2:15–2:35 — Local-first and boundaries
 
