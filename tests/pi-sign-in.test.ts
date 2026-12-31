@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildPiSignInUrl, parsePiSignInCallback, verifyPiIdentity } from "../src/core/pi-sign-in";
+import { buildPiSignInUrl, parsePiSignInCallback, verifyPiIdentity, verifyPiIdentityWithAppBackend } from "../src/core/pi-sign-in";
 
 describe("Pi Sign-in", () => {
   it("builds an implicit-flow authorization URL with state and minimum scope", () => {
@@ -49,5 +49,40 @@ describe("Pi Sign-in", () => {
   it("rejects an unverified or incomplete Pi identity", async () => {
     const fetchMock = vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) }));
     await expect(verifyPiIdentity("x".repeat(32), fetchMock)).rejects.toThrow(/could not verify/);
+  });
+});
+
+
+describe("Pi SDK backend identity verification", () => {
+  it("uses the same-origin verifier when the SoloHost backend is present", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toBe("/api/auth/verify");
+      expect(init?.method).toBe("POST");
+      expect(init?.credentials).toBe("omit");
+      expect(JSON.parse(String(init?.body))).toEqual({ accessToken: "x".repeat(32) });
+      return { ok: true, status: 200, json: async () => ({ verified: true, uid: "server-uid", username: "pioneer" }) };
+    });
+    await expect(verifyPiIdentityWithAppBackend("x".repeat(32), fetchMock)).resolves.toEqual({
+      identity: { uid: "server-uid", username: "pioneer" },
+      serverVerified: true
+    });
+  });
+
+  it("falls back to official Pi /me only when static hosting has no backend route", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/auth/verify") return { ok: false, status: 404, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ uid: "browser-uid", username: "pioneer" }) };
+    });
+    await expect(verifyPiIdentityWithAppBackend("x".repeat(32), fetchMock)).resolves.toEqual({
+      identity: { uid: "browser-uid", username: "pioneer" },
+      serverVerified: false
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not downgrade an explicit backend authentication failure to client verification", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: false, status: 401, json: async () => ({ verified: false }) }));
+    await expect(verifyPiIdentityWithAppBackend("x".repeat(32), fetchMock)).rejects.toThrow(/backend could not verify/);
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });
