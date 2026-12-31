@@ -9,7 +9,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 }
 
 export function createPiMainnetAuthPanel(): HTMLElement {
-  const panel = el("section", "panel registry pi-signin-panel");
+  const panel = el("section", "panel registry pi-signin-panel pi-mainnet-auth-panel");
   panel.append(
     el("p", "eyebrow", "PI BROWSER · MAINNET SDK AUTH"),
     el("h3", undefined, "Authenticate with Pi"),
