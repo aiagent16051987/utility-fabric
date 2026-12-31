@@ -12,7 +12,7 @@
 
 ## Pi authentication
 
-The app includes Pi Sign-in using Pi's documented OAuth implicit flow. It requests only the `username` scope, validates the one-time `state` value, reads the short-lived token from the callback fragment, clears the fragment from browser history, and calls `GET https://api.minepi.com/v2/me`. The token is not persisted and is discarded after identity verification. The app remains browsable without sign-in.
+The app provides two user-controlled Pi identity paths. Inside Pi Browser, the Pi SDK panel initializes SDK v2 with `sandbox:false`, calls `Pi.authenticate(["username"])`, and compares the SDK UID with the official Pi Platform `GET /v2/me` response. For standard browsers/PiNet visitors, the Pi Sign-in panel uses the documented OAuth implicit flow, validates one-time `state`, clears the callback fragment, and calls the same identity endpoint. Both flows request only username and discard the short-lived access token after verification. The app remains browsable without sign-in. The current identity check is client-side and display-only: there are no privileged server actions or server session, so do not describe it as server-side authorization.
 
 Before live use, the owner must register a Pi app in Developer Portal, verify the app domain, enable Pi Sign-in, copy the public OAuth Client ID, and register the exact redirect URI displayed by the app. Pi Sign-in's domain verification requires a `validation-key.txt` file at the verified domain root. Confirm that the Developer Portal accepts the GitHub Pages project URL/domain arrangement; if it requires root-domain hosting, the owner must provide a verified root/custom domain before this integration can be activated. No client secret is used or requested.
 
@@ -48,7 +48,8 @@ The public privacy policy is served at `/privacy.html`. It describes browser-loc
 ## Honest product boundaries
 
 - Core workspace functions without Pi payments or a hosted backend.
-- The Pi Sandbox panel is a Testnet diagnostic, not a production payment integration.
+- The default Pi SDK authentication panel uses Mainnet mode and only requests username. It performs a client-side identity comparison for display; server-side authorization/session management is not implemented because the current product has no protected backend actions.
+- The optional Testnet diagnostics panel is shown only when the app is opened with `?sandbox=1`; it is not a production payment integration.
 - The local semantic model is an optional sentence-embedding feature, not a generative AI agent.
 - The community admission validator checks package structure and metadata; it does not execute third-party code or certify safety.
 - The current SDK host is not a hostile-code sandbox. Only explicitly bundled/reviewed code should be run.
