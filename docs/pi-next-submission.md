@@ -48,7 +48,7 @@ The public privacy policy is served at `/privacy.html`. It describes browser-loc
 ## Honest product boundaries
 
 - Core workspace functions without Pi payments or a hosted backend.
-- The default Pi SDK authentication panel uses Mainnet mode and only requests username. It performs a client-side identity comparison for display; server-side authorization/session management is not implemented because the current product has no protected backend actions.
+- The default Pi SDK authentication panel uses Mainnet mode and only requests username. The SoloHost image verifies the access token server-side against Pi Platform but does not persist tokens or create an application session; the GitHub Pages version falls back to client-side identity display only.
 - The optional Testnet diagnostics panel is shown only when the app is opened with `?sandbox=1`; it is not a production payment integration.
 - The local semantic model is an optional sentence-embedding feature, not a generative AI agent.
 - The community admission validator checks package structure and metadata; it does not execute third-party code or certify safety.
