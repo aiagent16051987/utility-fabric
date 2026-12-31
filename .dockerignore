@@ -7,5 +7,4 @@ playwright-report
 test-results
 .env
 .env.*
-server
 server-tests
