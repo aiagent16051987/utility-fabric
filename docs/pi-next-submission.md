@@ -10,9 +10,15 @@
 
 **What is distinctive:** A combined utility workspace and developer-facing module SDK, with deny-by-default host permissions, evidence-aware release states, a structured community admission path and an optional local semantic discovery model.
 
+## Pi authentication
+
+The app includes Pi Sign-in using Pi's documented OAuth implicit flow. It requests only the `username` scope, validates the one-time `state` value, reads the short-lived token from the callback fragment, clears the fragment from browser history, and calls `GET https://api.minepi.com/v2/me`. The token is not persisted and is discarded after identity verification. The app remains browsable without sign-in.
+
+Before live use, the owner must register a Pi app in Developer Portal, verify the app domain, enable Pi Sign-in, copy the public OAuth Client ID, and register the exact redirect URI displayed by the app. Pi Sign-in's domain verification requires a `validation-key.txt` file at the verified domain root. Confirm that the Developer Portal accepts the GitHub Pages project URL/domain arrangement; if it requires root-domain hosting, the owner must provide a verified root/custom domain before this integration can be activated. No client secret is used or requested.
+
 ## Submission route
 
-Target the **SoloHost app** route for Pi Next. This repository includes a static web image build and the two SoloHost package files. SoloHost installs an already-published public Docker image; it does not build from source.
+The current packaging work targets the **SoloHost app** route for Pi Next. This repository includes a static web image build and the two SoloHost package files. SoloHost installs an already-published public Docker image; it does not build from source.
 
 - Compose: `solohost/docker-compose.yml`
 - Install form: `solohost/config_options.yml`
@@ -31,11 +37,11 @@ Target the **SoloHost app** route for Pi Next. This repository includes a static
 
 ## PiNet note
 
-PiNet URLs are provisioned through the Pi Developer Portal only after an app is listed in the Pi Ecosystem and a verified app domain/subdomain is configured. A GitHub Pages URL is not itself a PiNet URL. Do not claim a PiNet URL until the Pi Developer Portal issues one. The SoloHost submission route uses a SoloHost App ID; confirm whether the hackathon submission form requires a separate PiNet URL for this route.
+Pi Next's published submission checklist says every app must integrate with PiNet. PiNet documentation states that a PiNet URL can be registered only after the app is listed in the Pi Ecosystem and a verified app domain/subdomain is configured. A GitHub Pages URL is not itself a PiNet URL. Do not claim PiNet integration until the Pi Developer Portal issues the URL. The SoloHost submission route uses a SoloHost App ID; confirm with the current Developer Console whether SoloHost has a separate accepted PiNet path or whether a Mainnet Ecosystem listing is also required. This is a submission-critical external gate, not something repository code can complete.
 
 ## Privacy
 
-The public privacy policy is served at `/privacy.html`. It describes browser-local processing, optional third-party model asset downloads and the optional user-configured Pi Sandbox backend.
+The public privacy policy is served at `/privacy.html`. It describes browser-local processing, optional third-party model asset downloads, Pi Sign-in identity verification and the optional user-configured Pi Sandbox backend.
 
 ## Honest product boundaries
 
@@ -60,6 +66,8 @@ Record the actual installed app and actual flows. Do not narrate unimplemented c
 
 - [ ] Main CI green on the final commit.
 - [ ] Public container image exists and can be pulled without credentials.
+- [ ] Pi Sign-in Client ID and verified redirect URI are configured and tested in Pi Browser and an ordinary browser.
+- [ ] PiNet URL is issued by the Developer Portal or the SoloHost-specific submission requirement is confirmed in writing.
 - [ ] SoloHost hosted validator returns `Result: OK`.
 - [ ] Install through Pi Desktop and verify the App tab renders.
 - [ ] Check all interactive controls on the installed app.
