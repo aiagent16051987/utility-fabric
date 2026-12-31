@@ -80,7 +80,7 @@ Live frontend: https://aiagent16051987.github.io/utility-fabric/
 
 ## Pi Next / SoloHost package
 
-Utility Fabric is prepared for a Mainnet Pi App route through the static GitHub Pages frontend, with optional Pi Sign-in and public browsing designed for PiNet. A secondary SoloHost package is also included. The image is built from this repository with the root `Dockerfile`; a zero-dependency Node server serves the static frontend and the local Pi identity verification endpoint on container port 8080. The SoloHost package is in `solohost/`:
+Utility Fabric's primary Pi Next package is the SoloHost route: the installable image includes the static workspace and a local Pi Mainnet identity-verification API, with no paid server or API key. The GitHub Pages site remains a public preview and supports optional Pi Sign-in for standard browsers. A separate Mainnet Ecosystem/PiNet listing still requires Pi-side approval and domain configuration. The image is built from this repository with the root `Dockerfile`; a zero-dependency Node server serves the static frontend and the local Pi identity verification endpoint on container port 8080. The SoloHost package is in `solohost/`:
 
 - `solohost/docker-compose.yml` — installs the public GHCR image on loopback port 18080.
 - `solohost/config_options.yml` — no API keys or credentials are required for core functionality.
