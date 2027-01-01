@@ -41,6 +41,12 @@ Relevant references:
 
 The browser-local scanner accepts app metadata plus frontend/backend source snippets and reports official SDK script, Pi.init, Pi.authenticate, backend /v2/me plus Bearer pattern, common server API key patterns in frontend, common backend environment-variable configuration, payment approval/completion patterns when Pi.createPayment is present, declared Pi-only transaction policy, HTTPS app URL, privacy-policy URL, possible external redirects and basic test-source presence. It creates a deterministic SHA-256 digest of the passport payload and exports JSON.
 
+## Input safety and reproducibility boundaries
+
+The browser-local assessment rejects malformed field types and unsupported transaction-policy values before scanning. It caps application names at 120 characters, URL fields at 2,048 characters each, and frontend/backend source fields at 200,000 characters each. The UI applies matching input limits, while the core validator enforces them independently so callers cannot bypass the boundary by invoking the API directly. Invalid generated timestamps are rejected before a digest is created.
+
+These limits reduce accidental resource exhaustion; they are not a sandbox against hostile browser extensions or compromised devices. Source-pattern checks remain heuristic and can produce false positives and false negatives. They are not AST-based control-flow analysis, taint analysis, dependency analysis or runtime verification.
+
 ## Limitations
 
 This is a static text-pattern scanner, not AST analysis, dynamic test harness, penetration test, blockchain verifier, security certification or Pi approval service. Observed means a matching text pattern exists. It does not prove execution, endpoint correctness, secure deployment, real payment settlement or policy compliance. False positives and false negatives are possible.
@@ -96,3 +102,5 @@ Official references:
 - https://developers.minepi.com/docs/api-reference/SdkReference
 - https://developers.minepi.com/docs/accept-payment/Payments
 - https://developers.minepi.com/docs/api-reference/PlatformAPI
+
+The shared input validator is invoked at both public assessment entry points (`auditPiApp` and `createPiAppPassport`) so limits are enforced before scanning and digest generation.
