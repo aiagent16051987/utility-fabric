@@ -13,7 +13,10 @@
     "test:server": "node --test server-tests/*.test.mjs",
     "test:community-modules": "node --test scripts-tests/community-modules.test.mjs",
     "validate:community-modules": "node scripts/validate-community-modules.mjs",
-    "validate:solohost": "node scripts/validate-solohost-package.mjs"
+    "validate:solohost": "node scripts/validate-solohost-package.mjs",
+    "test:passport-ast": "node --test scripts-tests/pi-passport-ast.test.mjs",
+    "passport:inspect": "node scripts/pi-passport-cli.mjs",
+    "test:passport-consistency": "node --test scripts-tests/pi-passport-consistency.test.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",

@@ -32,6 +32,10 @@ jobs:
         run: npm run validate:solohost
       - name: Pi backend security contract tests
         run: npm run test:server
+      - name: Pi Passport AST inspection tests
+        run: npm run test:passport-ast
+      - name: Pi Passport cross-file consistency tests
+        run: npm run test:passport-consistency
       - name: Typecheck and production build
         run: npm run build
       - name: Build SoloHost container image

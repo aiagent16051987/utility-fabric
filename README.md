@@ -18,6 +18,7 @@ Free, modular utility infrastructure for Pi developers and the wider web. Utilit
 
 - Smart Forms — schema-driven validation and conditional visibility.
 - Evidence Packager — SHA-256 integrity manifests. A hash proves byte integrity only, not truth, authorship or chain of custody.
+- Local Preferences — host-storage access through an explicitly granted `local-storage` capability.
 - Localization — English and Urdu strings with basic RTL support.
 - Module discovery and host compatibility — deterministic metadata search and compatibility evaluation.
 
@@ -43,7 +44,7 @@ The SoloHost image bundles a zero-dependency Node server that serves the static 
 
 ## Module lifecycle and publishing
 
-The v0.1.0 workspace manages local selection preferences for modules already present in the catalogue. Community publishing is contribution-based through GitHub pull requests and human review; GitHub Pages does not expose a public write API. A catalogue listing never causes remote code execution. See [module lifecycle and publishing](docs/module-lifecycle-and-publishing.md) and [secure runtime boundaries](docs/secure-runtime-boundaries.md).
+The v0.1.0 workspace manages local selection preferences for modules already present in the catalogue. The bundled Local Preferences utility demonstrates actual HostRuntime permission enforcement: storage access is denied until the user grants `local-storage`, and subsequent executions are denied after revocation. Community publishing is contribution-based through GitHub pull requests and human review; GitHub Pages does not expose a public write API. A catalogue listing never causes remote code execution. See [module lifecycle and publishing](docs/module-lifecycle-and-publishing.md) and [secure runtime boundaries](docs/secure-runtime-boundaries.md).
 
 ## Security and trust boundaries
 
