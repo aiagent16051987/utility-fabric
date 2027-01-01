@@ -61,6 +61,7 @@ Open `http://127.0.0.1:18080` on the same computer.
 
 ## Release discipline
 
+- Confirm the Local Preferences permission test fails closed if storage is unavailable or the grant is revoked.
 - Do not publish or execute untrusted community JavaScript. The current v0.1.0 runtime is a trusted-bundle model, not a hostile-code sandbox.
 - Do not claim Pi approval, PiNet issuance, production payments, or live authentication until verified in the official Pi environment.
 - Do not change the public version from v0.1.0 before explicit launch approval.
