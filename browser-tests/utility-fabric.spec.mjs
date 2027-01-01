@@ -151,3 +151,18 @@ test("late incomplete-payment callback blocks a newly enabled payment",async({pa
  await expect(page.getByRole("button",{name:"Run 0.001 Test Pi payment"})).toBeDisabled();
  await expect(page.locator(".pi-sandbox-panel")).toContainText("incomplete Pi payment");
 });
+
+test("HostRuntime storage capability is denied, granted and revoked through the permission UI",async({page})=>{
+ await page.goto("/");
+ const testButton=page.getByRole("button",{name:"Test granted storage permission"});
+ await testButton.click();
+ await expect(page.getByText(/Host permission denied: local-storage/)).toBeVisible();
+ const localStorageRow=page.locator(".permission-row").filter({hasText:"local-storage"});
+ page.once("dialog",dialog=>dialog.accept());
+ await localStorageRow.getByRole("button",{name:"Grant"}).click();
+ await testButton.click();
+ await expect(page.getByText("HostRuntime storage read: Pi Utility Fabric permission test")).toBeVisible();
+ await localStorageRow.getByRole("button",{name:"Revoke"}).click();
+ await testButton.click();
+ await expect(page.getByText(/Host permission denied: local-storage/)).toBeVisible();
+});

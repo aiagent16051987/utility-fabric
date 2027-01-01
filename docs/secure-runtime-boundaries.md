@@ -12,6 +12,8 @@ HostRuntime enforces:
 - The storage capability is omitted unless local-storage is both declared and granted.
 - No remote entry loader, dynamic evaluation or arbitrary source execution is provided.
 
+The dashboard includes a Local Preferences demonstration wired to HostRuntime. Its Grant/Revoke control changes the permission ledger used to construct each execution context. The storage adapter is supplied by the host and is exposed only when the module both declares `local-storage` and the user has granted it. Consent is held in memory for this demo and resets after refresh; the stored preference itself remains in browser local storage.
+
 ## Important limitation
 
 This is not a sandbox for hostile JavaScript. A trusted bundled module still runs in the host JavaScript realm and can access ordinary web platform globals available to that realm. The capability context limits the supported SDK contract; it does not prevent malicious bundled code from bypassing the SDK and using browser globals directly.
@@ -20,7 +22,7 @@ Do not execute third-party submissions in the production host. For community mod
 
 ## Permission lifecycle
 
-Permission grants are host-owned and deny-by-default. Workspace installation is not consent. Local workspace preference storage is not a trusted permission store. A host must obtain explicit consent and pass the resulting grant set to HostRuntime.
+Permission grants are host-owned and deny-by-default. Workspace installation is not consent. Local workspace preference storage is not a trusted permission store. A host must obtain explicit consent and pass the resulting grant set to HostRuntime. The dashboard demo does this for Local Preferences, but it does not persist the consent decision or claim protection from hostile bundled code.
 
 ## Security claims
 
